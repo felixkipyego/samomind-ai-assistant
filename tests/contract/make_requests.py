@@ -10,6 +10,7 @@ Run it where Samomind's backend code and pydantic are installed, for example:
 Fake values only. The time is fixed, so the files do not change from run to run.
 """
 import hashlib
+import hmac
 import json
 import pathlib
 import sys
@@ -146,6 +147,42 @@ EXAMPLES = {
 }
 
 
+# The live check (docs/CATALOG_CONTRACT.md 5.7 and A2) has no model in Samomind's backend yet,
+# so this request is built and signed from the contract text, with no help from the backend.
+INGEST_SECRET = "smik_ContractFixtureIngestSecret000000000000"
+
+
+def catalog_live_example() -> dict:
+    key = hmac.new(INGEST_SECRET.encode(), b"samomind-catalog-live-v1", hashlib.sha256).digest()
+    key_id = "smck_" + hashlib.sha256(key).hexdigest()[:12]
+    body = json.dumps(
+        {"request_id": str(uid("catalog-live")), "ids": ["1234", "1235"]}, separators=(",", ":")
+    )
+    path = "/wp-json/samomind/v1/catalog/live"
+    nonce = hashlib.sha256(b"catalog-live").hexdigest()[:22]
+    message = f"samomind-catalog-v1\n{TIMESTAMP}\n{key_id}\n{nonce}\nPOST {path}\n{body}"
+    signature = "v1=" + hmac.new(key, message.encode(), hashlib.sha256).hexdigest()
+    return {
+        "message": "catalog-live",
+        "direction": "Samomind to shop",
+        "model": "catalog live check request (contract 5.7)",
+        "path": path,
+        "route": path.removeprefix("/wp-json"),
+        "secret": INGEST_SECRET,
+        "key_id": key_id,
+        "timestamp": TIMESTAMP,
+        "nonce": nonce,
+        "headers": {
+            "X-SamoMind-Catalog-Key-Id": key_id,
+            "X-SamoMind-Catalog-Timestamp": TIMESTAMP,
+            "X-SamoMind-Catalog-Nonce": nonce,
+            "X-SamoMind-Catalog-Signature": signature,
+            "X-SamoMind-Catalog-Version": "1",
+        },
+        "body_raw": body,
+    }
+
+
 def main(out: pathlib.Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     for name, (path, model) in EXAMPLES.items():
@@ -169,6 +206,12 @@ def main(out: pathlib.Path) -> None:
             json.dumps(example, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
         print("wrote", name)
+    catalog = out.parent / "catalog"
+    catalog.mkdir(parents=True, exist_ok=True)
+    (catalog / "catalog-live.json").write_text(
+        json.dumps(catalog_live_example(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    print("wrote catalog-live")
 
 
 if __name__ == "__main__":

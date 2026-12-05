@@ -1,0 +1,15 @@
+{
+    "message": "plugin-catalog-sync-ingest-sync",
+    "direction": "plugin to Samomind",
+    "path": "/api/v1/ingest/sync",
+    "secret": "smik_ContractFixtureIngestSecret000000000000",
+    "headers": {
+        "X-SamoMind-API-Version": "1",
+        "X-SamoMind-Key-Id": "5a1c7e2b-9d3f-4b8a-8c6d-1e2f3a4b5c6d",
+        "X-SamoMind-Timestamp": "1796469426",
+        "Idempotency-Key": "wp-b131ab33370c1f1b291b59b06833d92943f76e80",
+        "X-SamoMind-Signature": "v1=2e91966da07f61f0a356d778a08b9a41ac0fa1cf55ab1aba348e9e681cd7504b",
+        "Content-Type": "application/json"
+    },
+    "body_raw": "{\"source_id\":\"8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f\",\"action\":\"begin\"}"
+}

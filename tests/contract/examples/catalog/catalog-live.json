@@ -1,0 +1,19 @@
+{
+  "message": "catalog-live",
+  "direction": "Samomind to shop",
+  "model": "catalog live check request (contract 5.7)",
+  "path": "/wp-json/samomind/v1/catalog/live",
+  "route": "/samomind/v1/catalog/live",
+  "secret": "smik_ContractFixtureIngestSecret000000000000",
+  "key_id": "smck_943144724991",
+  "timestamp": "1731412345",
+  "nonce": "dce77b79a0a0760705acfa",
+  "headers": {
+    "X-SamoMind-Catalog-Key-Id": "smck_943144724991",
+    "X-SamoMind-Catalog-Timestamp": "1731412345",
+    "X-SamoMind-Catalog-Nonce": "dce77b79a0a0760705acfa",
+    "X-SamoMind-Catalog-Signature": "v1=43f2bfcc62133e5dfb80a8fc78d51fc4a97acdc534f4076c17474a50076ce9fe",
+    "X-SamoMind-Catalog-Version": "1"
+  },
+  "body_raw": "{\"request_id\":\"dce77b79-a0a0-7607-05ac-fa1b2ea10aa4\",\"ids\":[\"1234\",\"1235\"]}"
+}

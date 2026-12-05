@@ -408,36 +408,6 @@ namespace {
 		// ---- live check -------------------------------------------------------------
 
 		/**
-		 * A live-check request signed the way Samomind signs it.
-		 *
-		 * @param array $body     JSON body.
-		 * @param array $override timestamp, nonce, key, key_id, signature, version, raw_body, path.
-		 * @return WP_REST_Request
-		 */
-		protected function live_signed( array $body, array $override = array() ) {
-			$route     = '/samomind/v1/catalog/live';
-			$raw       = isset( $override['raw_body'] ) ? $override['raw_body'] : wp_json_encode( $body );
-			$timestamp = isset( $override['timestamp'] ) ? (string) $override['timestamp'] : (string) time();
-			$nonce     = isset( $override['nonce'] ) ? $override['nonce'] : substr( strtr( base64_encode( random_bytes( 16 ) ), '+/', '-_' ), 0, 22 );
-			$key       = isset( $override['key'] ) ? $override['key'] : SAMOMIND_Catalog_Rest::derive_key( self::INGEST );
-			$key_id    = isset( $override['key_id'] ) ? $override['key_id'] : SAMOMIND_Catalog_Rest::key_id( $key );
-			$path      = isset( $override['path'] ) ? $override['path'] : SAMOMIND_Orders_Auth::request_path( $route );
-
-			$request = new WP_REST_Request( 'POST', $route );
-			$request->set_header( 'Content-Type', 'application/json' );
-			$request->set_header( 'X-SamoMind-Catalog-Key-Id', $key_id );
-			$request->set_header( 'X-SamoMind-Catalog-Timestamp', $timestamp );
-			$request->set_header( 'X-SamoMind-Catalog-Nonce', $nonce );
-			$request->set_header( 'X-SamoMind-Catalog-Version', isset( $override['version'] ) ? $override['version'] : '1' );
-			$request->set_header(
-				'X-SamoMind-Catalog-Signature',
-				isset( $override['signature'] ) ? $override['signature'] : SAMOMIND_Catalog_Rest::sign( $key, SAMOMIND_Catalog_Rest::canonical( $timestamp, $key_id, $nonce, $path, $raw ) )
-			);
-			$request->set_body( $raw );
-			return $request;
-		}
-
-		/**
 		 * Ask the live check for ids.
 		 *
 		 * @return WP_REST_Response

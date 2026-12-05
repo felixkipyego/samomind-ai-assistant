@@ -154,6 +154,7 @@ class SAMOMIND_Catalog_Product {
 		$variant_b = array();
 		if ( $product->is_type( 'variable' ) ) {
 			$ids = array_slice( array_map( 'intval', (array) $product->get_visible_children() ), 0, self::MAX_VARIANTS );
+			self::prime( $ids );
 			foreach ( $ids as $id ) {
 				$variation = wc_get_product( $id );
 				if ( ! $variation instanceof WC_Product_Variation ) {
@@ -195,6 +196,21 @@ class SAMOMIND_Catalog_Product {
 		$item['breaks']   = $breaks;
 		$item['variants'] = $variants;
 		return $item;
+	}
+
+	/**
+	 * Read the posts and meta of some variations in two queries, so building
+	 * each one afterwards is served from the cache (a hundred variations of
+	 * a product would otherwise cost a few queries each).
+	 *
+	 * @since   0.4.2
+	 * @param   int[] $ids  Post ids.
+	 * @return  void
+	 */
+	private static function prime( array $ids ) {
+		if ( ! empty( $ids ) && function_exists( '_prime_post_caches' ) ) {
+			_prime_post_caches( $ids, false, true );
+		}
 	}
 
 	/**
@@ -675,6 +691,7 @@ class SAMOMIND_Catalog_Product {
 		$ids       = array_map( 'intval', (array) $product->get_visible_children() );
 		$truncated = count( $ids ) > self::MAX_VARIANTS;
 		$ids       = array_slice( $ids, 0, self::MAX_VARIANTS );
+		self::prime( $ids );
 
 		$option_names = array();
 		foreach ( $attributes as $attribute ) {

@@ -1,0 +1,10 @@
+{
+    "message": "shop-catalog-live",
+    "direction": "shop to Samomind",
+    "model": "catalog live check",
+    "status": 200,
+    "nonce": "Fgdja9WV1DZEv0OSIROD3d",
+    "secret": "smik_ContractFixtureIngestSecret000000000000",
+    "signature": "v1=eddddb44c51ec900fa74689d3a489ceeadca46cacf3fd762af2cdce093a2fcd2",
+    "body_raw": "{\"items\":[{\"id\":\"4576\",\"found\":true,\"visible\":true,\"price\":\"10000.00\",\"regular_price\":\"10000.00\",\"sale_price\":null,\"availability\":\"in_stock\",\"qty_rules\":{\"min\":1,\"max\":null,\"step\":1},\"breaks\":{\"method\":\"whole_order\",\"bands\":[{\"from\":1,\"to\":100,\"unit_price\":\"10000.00\"},{\"from\":101,\"to\":500,\"unit_price\":\"9500.00\"},{\"from\":501,\"to\":null,\"unit_price\":\"8000.00\"}]},\"variants\":[{\"id\":\"4577\",\"price\":\"10000.00\",\"regular_price\":\"10000.00\",\"sale_price\":null,\"availability\":\"in_stock\",\"breaks\":null},{\"id\":\"4578\",\"price\":\"14000.00\",\"regular_price\":\"14000.00\",\"sale_price\":null,\"availability\":\"in_stock\",\"breaks\":{\"method\":\"whole_order\",\"bands\":[{\"from\":1,\"to\":100,\"unit_price\":\"14000.00\"},{\"from\":101,\"to\":500,\"unit_price\":\"9500.00\"},{\"from\":501,\"to\":null,\"unit_price\":\"8000.00\"}]}}]},{\"id\":\"4579\",\"found\":true,\"visible\":true,\"price\":\"89.00\",\"regular_price\":\"110.00\",\"sale_price\":\"89.00\",\"availability\":\"in_stock\",\"qty_rules\":{\"min\":1,\"max\":1,\"step\":1},\"breaks\":null,\"variants\":[]}],\"server_time\":1796469427}"
+}

@@ -235,4 +235,42 @@ class ContractRequestsTest extends SAMOMIND_Integration_TestCase {
 			$this->assertSame( 'invalid_signature', $response->get_data()['code'], $name );
 		}
 	}
+
+	// ---- the live check (built from the contract text: Samomind's backend has no model for it yet) ----
+
+	private function live_fixture() {
+		$file = dirname( __DIR__ ) . '/contract/examples/catalog/catalog-live.json';
+		$this->assertFileExists( $file, 'Run tests/contract/make_requests.py (see tests/contract/README.md).' );
+		return json_decode( (string) file_get_contents( $file ), true );
+	}
+
+	public function test_the_plugin_reproduces_the_live_check_key_and_signature() {
+		$fixture = $this->live_fixture();
+
+		$key = SAMOMIND_Catalog_Rest::derive_key( $fixture['secret'] );
+
+		$this->assertSame( $fixture['key_id'], SAMOMIND_Catalog_Rest::key_id( $key ) );
+		$this->assertSame(
+			$fixture['headers']['X-SamoMind-Catalog-Signature'],
+			SAMOMIND_Catalog_Rest::sign( $key, SAMOMIND_Catalog_Rest::canonical( $fixture['timestamp'], $fixture['key_id'], $fixture['nonce'], $fixture['path'], $fixture['body_raw'] ) )
+		);
+		$this->assertSame( '1', $fixture['headers']['X-SamoMind-Catalog-Version'] );
+		$this->assertSame( SAMOMIND_Orders_Auth::request_path( $fixture['route'] ), $fixture['path'] );
+	}
+
+	public function test_a_live_check_from_samomind_is_answered() {
+		$fixture = $this->live_fixture();
+		update_option( 'samomind_api_secret', $fixture['secret'], false );
+		SAMOMIND()->connection->update_state( array( 'source_id' => '8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f' ) );
+
+		// Signed again with the current time: the fixture's time has passed.
+		$request  = $this->live_signed( array(), array( 'raw_body' => $fixture['body_raw'] ) );
+		$response = ( new SAMOMIND_Catalog_Rest() )->handle( $request );
+
+		delete_option( 'samomind_api_secret' );
+		SAMOMIND()->connection->forget();
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertCount( 2, $response->get_data()['items'] );
+		$this->assertFalse( $response->get_data()['items'][0]['found'], 'The fixture ids are not products of this shop.' );
+	}
 }
