@@ -884,6 +884,19 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 				foreach ( array( 'connector_version', 'plugin_version', 'platform_version', 'wp_version' ) as $volatile ) {
 					unset( $now[ $volatile ], $then[ $volatile ] );
 				}
+				// The order tables mode and the WooCommerce version belong to the shop the test runs on.
+				array_walk_recursive(
+					$now,
+					function ( &$value, $key ) {
+						$value = in_array( $key, array( 'hpos', 'woocommerce' ), true ) ? null : $value;
+					}
+				);
+				array_walk_recursive(
+					$then,
+					function ( &$value, $key ) {
+						$value = in_array( $key, array( 'hpos', 'woocommerce' ), true ) ? null : $value;
+					}
+				);
 				$this->assertSame( $then, $now, $name );
 			}
 			$this->assertSame( array_keys( $recorded['headers'] ), array_keys( $example['headers'] ), $name );

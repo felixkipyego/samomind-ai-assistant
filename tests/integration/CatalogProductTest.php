@@ -20,6 +20,12 @@ class SAMOMIND_Test_Subscription_Product extends WC_Product_Simple {
 class CatalogProductTest extends SAMOMIND_Catalog_TestCase {
 
 	public function test_the_deye_example_of_the_contract() {
+		$registered = false;
+		if ( ! taxonomy_exists( 'product_brand' ) ) {
+			// WooCommerce before 9.6 may lack it; a brand plugin registers the same name.
+			register_taxonomy( 'product_brand', 'product', array( 'public' => true ) );
+			$registered = true;
+		}
 		$cat_parent = $this->make_term( 'Inverters', 'product_cat' );
 		$cat_child  = $this->make_term( 'Single phase', 'product_cat', array( 'parent' => $cat_parent ) );
 		$product    = $this->make_variable( array( 'Power' => array( '5 kW', '8 kW' ) ), array( 'name' => 'Deye 5 kW inverter', 'sku' => 'SUN-5K-SG04LP1' ) );
@@ -41,6 +47,9 @@ class CatalogProductTest extends SAMOMIND_Catalog_TestCase {
 		$this->assertFalse( $part['price_on_request'] );
 		$this->assertSame( 'in_stock', $part['availability'] );
 		$this->assertSame( 'Deye', $part['brand'] );
+		if ( $registered ) {
+			unregister_taxonomy( 'product_brand' );
+		}
 		$this->assertSame( array( 'Inverters', 'Single phase' ), $part['category_path'] );
 		$this->assertSame( array( 'hybrid' ), $part['tags'] );
 		$this->assertSame( 'SUN-5K-SG04LP1', $part['sku'] );
@@ -480,13 +489,18 @@ class CatalogProductTest extends SAMOMIND_Catalog_TestCase {
 		$step    = function () {
 			return 3;
 		};
+		// Older WooCommerce reads only its Store API filters for these; newer reads both.
 		add_filter( 'woocommerce_quantity_input_min', $min );
 		add_filter( 'woocommerce_quantity_input_step', $step );
+		add_filter( 'woocommerce_store_api_product_quantity_minimum', $min );
+		add_filter( 'woocommerce_store_api_product_quantity_multiple_of', $step );
 
 		$rules = $this->part( $product )['qty_rules'];
 
 		remove_filter( 'woocommerce_quantity_input_min', $min );
 		remove_filter( 'woocommerce_quantity_input_step', $step );
+		remove_filter( 'woocommerce_store_api_product_quantity_minimum', $min );
+		remove_filter( 'woocommerce_store_api_product_quantity_multiple_of', $step );
 		$this->assertSame( array( 'min' => 6, 'max' => null, 'step' => 3 ), $rules );
 	}
 
@@ -504,10 +518,12 @@ class CatalogProductTest extends SAMOMIND_Catalog_TestCase {
 			return 50;
 		};
 		add_filter( 'woocommerce_quantity_input_max', $cap );
+		add_filter( 'woocommerce_store_api_product_quantity_maximum', $cap );
 
 		$rules = $this->part( $product )['qty_rules'];
 
 		remove_filter( 'woocommerce_quantity_input_max', $cap );
+		remove_filter( 'woocommerce_store_api_product_quantity_maximum', $cap );
 		$this->assertSame( 50, $rules['max'] );
 	}
 
@@ -546,10 +562,12 @@ class CatalogProductTest extends SAMOMIND_Catalog_TestCase {
 			return $variation instanceof WC_Product_Variation ? 7 : $value;
 		};
 		add_filter( 'woocommerce_quantity_input_max', $cap, 10, 2 );
+		add_filter( 'woocommerce_store_api_product_quantity_maximum', $cap, 10, 2 );
 
 		$part = $this->part( $product );
 
 		remove_filter( 'woocommerce_quantity_input_max', $cap, 10 );
+		remove_filter( 'woocommerce_store_api_product_quantity_maximum', $cap, 10 );
 		$this->assertNull( $part['qty_rules']['max'] );
 		$this->assertSame( 7, $part['variants'][0]['qty_rules']['max'] );
 	}
@@ -558,6 +576,11 @@ class CatalogProductTest extends SAMOMIND_Catalog_TestCase {
 
 	public function test_gtin_is_digits_and_dashes_only() {
 		$product = $this->make_simple();
+		if ( ! method_exists( $product, 'set_global_unique_id' ) ) {
+			// WooCommerce before 9.2 has no GTIN field.
+			$this->assertNull( $this->part( $product )['gtin'] );
+			return;
+		}
 		$product->set_global_unique_id( '4006381333931' );
 		$product->save();
 		$this->assertSame( '4006381333931', $this->part( $product )['gtin'] );
@@ -570,6 +593,10 @@ class CatalogProductTest extends SAMOMIND_Catalog_TestCase {
 	public function test_the_first_brand_term_is_the_brand() {
 		$product = $this->make_simple();
 		$this->assertNull( $this->part( $product )['brand'] );
+		if ( ! taxonomy_exists( 'product_brand' ) ) {
+			// WooCommerce before 9.6 may not have the brand taxonomy.
+			return;
+		}
 
 		$first = $this->make_term( 'Acme brand', 'product_brand' );
 		wp_set_object_terms( $product->get_id(), array( $first ), 'product_brand' );
