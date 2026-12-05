@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.4.2 (release candidate)
+
+Catalog fields and the live check (F-45 / F-16). Contract: docs/CATALOG_CONTRACT.md
+(SamoMind 6925135 plus Amendments A1 to A6).
+
+- New: a `catalog` part on each product document, `catalog_shop` and
+  `capabilities.catalog` on connect and check-in. All of it is sent only
+  after a connect or check-in answer advertises `catalog.api` "1"; before
+  that every request is what 0.4.1 sends. A 400 or 422 on a request with
+  catalog fields makes the plugin forget the advertisement and resend once
+  without them (A5).
+- New: product types simple, variable, grouped and external; up to 100
+  variants, 12 price bands, 256 KB a part; guest prices at the base
+  location; brand, GTIN, image, quantity rules from WooCommerce's
+  QuantityLimits (a maximum only from a real rule).
+- New: readers for Tiered Pricing Table for WooCommerce and WPC Price by
+  Quantity (whole order and per band). Role, wholesale and customer tiers
+  are dropped. Breaks that cannot be read are sent as null.
+- New: `POST /wp-json/samomind/v1/catalog/live`, signed with a key derived
+  from the ingest secret (A2, A2a), replay protected, at most 10 ids.
+- New: a full product resend after the first advertisement.
+- Fixed: the whole product document is built as a logged-out visitor (A6).
+- Fixed: untick or tick of a post type is done in pages from a stored job,
+  and does not queue hidden or out of stock products.
+- Changed: products hidden by "Hide out of stock items" are not sent.
+
 ## 0.4.1 (release candidate)
 
 Product cards and order history, with the new dashboard menu name. Written

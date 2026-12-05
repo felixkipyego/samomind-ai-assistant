@@ -166,35 +166,38 @@ class CatalogScaleTest extends SAMOMIND_Catalog_TestCase {
 		SAMOMIND()->sync->start_full_sync();
 		$this->api = array();
 
-		$started   = microtime( true );
-		$baseline  = memory_get_usage();
-		$highest   = 0;
-		$requests  = 0;
-		$bytes     = 0;
-		$documents = 0;
-		$tight     = false;
+		// The data set built above peaked high; measure only the run (PHP 8.2 and later can reset the peak).
+		if ( function_exists( 'memory_reset_peak_usage' ) ) {
+			memory_reset_peak_usage();
+		}
+		$started       = microtime( true );
+		$baseline      = memory_get_usage();
+		$highest       = 0;
+		$requests      = 0;
+		$bytes         = 0;
+		$with_catalog  = 0;
+		$variants_sent = 0;
+		$tight         = false;
 		for ( $run = 0; $run < 400 && SAMOMIND()->sync->has_work(); $run++ ) {
 			SAMOMIND()->sync->run();
 			$highest = max( $highest, memory_get_peak_usage() - $baseline );
 			$tight   = $tight || SAMOMIND_Content::memory_is_tight( 0.7 );
-		}
-		$seconds = microtime( true ) - $started;
-		foreach ( $this->calls_to( '/documents' ) as $call ) {
-			++$requests;
-			$bytes     += strlen( SAMOMIND_Client::encode( $call[1] ) );
-			$documents += count( $call[1]['documents'] );
-		}
-
-		$with_catalog = 0;
-		$variants_sent = 0;
-		foreach ( $this->calls_to( '/documents' ) as $call ) {
-			foreach ( $call[1]['documents'] as $document ) {
-				if ( isset( $document['catalog'] ) ) {
-					++$with_catalog;
-					$variants_sent += count( $document['catalog']['variants'] );
+			// The fake API keeps every request it gets; tally and drop them so the
+			// numbers are the plugin's own memory, not the test's.
+			foreach ( $this->calls_to( '/documents' ) as $call ) {
+				++$requests;
+				$bytes += strlen( SAMOMIND_Client::encode( $call[1] ) );
+				foreach ( $call[1]['documents'] as $document ) {
+					if ( isset( $document['catalog'] ) ) {
+						++$with_catalog;
+						$variants_sent += count( $document['catalog']['variants'] );
+					}
 				}
 			}
+			$this->api = array();
 		}
+		$seconds = microtime( true ) - $started;
+
 		fwrite(
 			STDERR,
 			sprintf(

@@ -64,3 +64,15 @@ Exit code 1 means a message does not fit. To add an example, add a call to
 `ContractExamplesTest` (an answer or a request the plugin sends) or an entry to
 `EXAMPLES` in `make_requests.py` (a request Samomind sends). When the files change
 in a way that is not meant, the git diff shows it.
+
+## Catalog examples (0.4.2)
+
+- `examples/plugin-to-samomind/plugin-catalog-*.json`: requests carrying the
+  catalog part, `catalog_shop` and `capabilities.catalog`.
+- `examples/samomind-to-plugin/shop-catalog-live*.json` and
+  `examples/catalog/catalog-live.json`: the live check request and its signed answer.
+- The backend has no catalog models at SamoMind 6925135, so `validate.py`
+  answers PENDING for those files and checks them against the contract text
+  in `docs/CATALOG_CONTRACT.md` only. When the backend ships the models
+  (golive's Phase B), export `docs` and `backend` with `git archive <sha>`
+  and run `make_requests.py` and `validate.py` again. A FAIL then is a mismatch.
