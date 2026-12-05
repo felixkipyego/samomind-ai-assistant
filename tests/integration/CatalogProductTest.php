@@ -176,7 +176,7 @@ class CatalogProductTest extends SAMOMIND_Catalog_TestCase {
 		$this->assertSame( 60.0, (float) wc_get_product( $product->get_id() )->get_price(), 'The filter does change the price for an admin.' );
 
 		// The push is built while the admin is the current user (a worker run in an admin request).
-		$document = SAMOMIND()->content->get_document( $product->get_id(), 50000 );
+		$before = SAMOMIND()->content->get_document( $product->get_id(), 50000 );
 		$this->advertise();
 		$document = SAMOMIND()->content->get_document( $product->get_id(), 50000 );
 
@@ -186,6 +186,31 @@ class CatalogProductTest extends SAMOMIND_Catalog_TestCase {
 		$this->assertSame( '100.00', $document['catalog']['price'], 'The guest price, not the admin price.' );
 		$this->assertSame( '100.00', $document['catalog']['regular_price'] );
 		$this->assertSame( $admin, get_current_user_id(), 'The admin is the current user again.' );
+	}
+
+	public function test_the_text_and_the_price_fields_show_the_guest_price_in_an_admin_request() {
+		$admin   = $this->make_user( 'administrator' );
+		$product = $this->make_simple( array( 'price' => '100' ) );
+		$wholesale = function ( $price ) {
+			return current_user_can( 'manage_options' ) ? '60' : $price;
+		};
+		add_filter( 'woocommerce_product_get_price', $wholesale );
+		add_filter( 'woocommerce_product_get_regular_price', $wholesale );
+
+		// Nothing is advertised: this is the 0.4.1 document, built under an admin.
+		wp_set_current_user( $admin );
+		$as_admin = SAMOMIND()->content->get_document( $product->get_id(), 50000 );
+		$this->assertSame( $admin, get_current_user_id(), 'The admin is the current user again.' );
+		wp_set_current_user( 0 );
+		$as_guest = SAMOMIND()->content->get_document( $product->get_id(), 50000 );
+
+		remove_filter( 'woocommerce_product_get_price', $wholesale );
+		remove_filter( 'woocommerce_product_get_regular_price', $wholesale );
+
+		$this->assertArrayNotHasKey( 'catalog', $as_admin, 'No advertisement, no catalog part.' );
+		$this->assertSame( $as_guest, $as_admin, 'An admin request gives the same document as a visitor.' );
+		$this->assertStringContainsString( '100', wp_json_encode( $as_admin['fields'] ) );
+		$this->assertStringNotContainsString( '60', wp_json_encode( $as_admin['fields'] ), 'No role price in the fields.' );
 	}
 
 	public function test_the_user_is_restored_when_the_build_throws() {

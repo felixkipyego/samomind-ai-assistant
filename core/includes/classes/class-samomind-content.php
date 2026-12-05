@@ -270,6 +270,28 @@ class SAMOMIND_Content {
 			return null;
 		}
 
+		// A product is always described as a logged-out visitor sees it, whatever
+		// request the push runs in: no role price in the text, the price fields
+		// or the catalog part.
+		if ( 'product' === $post->post_type && function_exists( 'wc_get_base_location' ) ) {
+			return SAMOMIND_Catalog::as_guest(
+				function () use ( $post, $max_text_chars ) {
+					return $this->build_post_document( $post, $max_text_chars );
+				}
+			);
+		}
+		return $this->build_post_document( $post, $max_text_chars );
+	}
+
+	/**
+	 * Build the document of an eligible post in the current context.
+	 *
+	 * @since   0.4.2
+	 * @param   WP_Post $post            Post.
+	 * @param   int     $max_text_chars  The API's text limit.
+	 * @return  array
+	 */
+	private function build_post_document( $post, $max_text_chars ) {
 		$data     = $this->collect( $post );
 		$document = self::build_document( $data, $max_text_chars );
 
@@ -287,11 +309,7 @@ class SAMOMIND_Content {
 
 		// The catalog part, only after Samomind advertised it (docs/CATALOG_CONTRACT.md A4).
 		if ( 'product' === $post->post_type && SAMOMIND()->catalog->is_active() ) {
-			$catalog = SAMOMIND_Catalog::as_guest(
-				function () use ( $post ) {
-					return SAMOMIND_Catalog_Product::build( wc_get_product( $post->ID ) );
-				}
-			);
+			$catalog = SAMOMIND_Catalog_Product::build( wc_get_product( $post->ID ) );
 			if ( null !== $catalog ) {
 				$document['catalog'] = $catalog;
 			}

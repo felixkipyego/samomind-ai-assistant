@@ -233,6 +233,12 @@ A2. The live-check key (5.7) is DERIVED only. Remove the fallback branch:
   - key id = "smck_" + the first 12 hex characters of SHA-256(key).
   The backend reads the ingest secret to verify push signatures (SamoMind push.py, _StoredKey.secret, stored encrypted), so it computes the same key. The owner pastes nothing.
 
+A2a. The exact key recipe (Felix, 5 Dec 2026):
+  $key_raw = hash_hmac( 'sha256', 'samomind-catalog-live-v1', $ingest_secret, true );   // 32 raw bytes; key = the ingest secret as stored, data = the label
+  $key_id  = 'smck_' . substr( hash( 'sha256', $key_raw ), 0, 12 );                     // lowercase hex
+  Signatures: 'v1=' . hash_hmac( 'sha256', $signed_message, $key_raw )                  // lowercase hex; messages exactly as 5.7
+  Never log or print $key_raw or the ingest secret.
+
 A3. search_url_template:
   - the value is {home_url}/?s={q}&post_type=product;
   - {q} appears exactly once, and the backend fills it URL-encoded;
@@ -246,3 +252,5 @@ A5. Rollback safety (plugin-side behaviour, no new contract field):
   - If a request that carries any catalog field is refused as invalid (a 4xx validation error), forget the advertisement, resend that request ONCE without the catalog fields, and log one line with no data.
   - Send catalog fields again only after a later response advertises catalog.api "1".
   This keeps a shop syncing if the backend is ever rolled back.
+
+A6. Product prices are always sent as a visitor sees them (Felix, 5 Dec 2026). The whole product document (text, fields price, price_display, regular_price_display, and the catalog part) is built as a logged-out visitor at the shop's base location, in any request, and the user is restored afterwards. This fixes a 0.4.1 leak where a push run in an admin request could carry a role price.
