@@ -126,6 +126,25 @@ class SAMOMIND_Sync {
 	const CARDS_VERSION = '0.4.1';
 
 	/**
+	 * Option holding the type changes that are being queued a page at a time:
+	 * a list of array( op, type, cursor, at ). Not autoloaded.
+	 *
+	 * @since 0.4.2
+	 * @var   string
+	 */
+	const JOBS_OPTION = 'samomind_type_jobs';
+
+	/**
+	 * Posts of a changed type queued per step, and the queue length below
+	 * which the next step is taken. The queue never holds more than about
+	 * twice this many items from a type change.
+	 *
+	 * @since 0.4.2
+	 * @var   int
+	 */
+	const FEED_CHUNK = 200;
+
+	/**
 	 * ######################
 	 * ###
 	 * #### STATE
@@ -166,6 +185,7 @@ class SAMOMIND_Sync {
 				'finished_at' => 0,
 				'message'     => '',
 				'only'        => '',
+				'catalog'     => false,
 			)
 		);
 		$state['reconcile']   = wp_parse_args(
@@ -240,6 +260,7 @@ class SAMOMIND_Sync {
 		delete_option( self::STATE_OPTION );
 		delete_option( self::QUEUE_OPTION );
 		delete_option( self::LOCK_OPTION );
+		delete_option( self::JOBS_OPTION );
 		SAMOMIND()->scheduler->unschedule_worker();
 	}
 
@@ -252,7 +273,7 @@ class SAMOMIND_Sync {
 	public function has_work() {
 		$state = $this->get_state();
 		$queue = $this->get_queue();
-		return ! empty( $queue['items'] ) || 'running' === $state['full']['state'] || 'running' === $state['reconcile']['state'];
+		return ! empty( $queue['items'] ) || $this->has_type_jobs() || 'running' === $state['full']['state'] || 'running' === $state['reconcile']['state'];
 	}
 
 	/**
@@ -315,6 +336,7 @@ class SAMOMIND_Sync {
 			'finished_at' => 0,
 			'message'     => '',
 			'only'        => '',
+			'catalog'     => SAMOMIND()->catalog->is_active(),
 		);
 		$state['batch_limit'] = 0;
 		$state['notice']      = '';
@@ -368,9 +390,64 @@ class SAMOMIND_Sync {
 			'finished_at' => 0,
 			'message'     => '',
 			'only'        => 'product',
+			'catalog'     => SAMOMIND()->catalog->is_active(),
 		);
 		$state['batch_limit'] = 0;
 		$this->save_state( $state );
+		$this->clear_retry();
+		SAMOMIND()->scheduler->schedule_worker( 0 );
+	}
+
+	/**
+	 * When Samomind asks for the catalog part of every product again (a
+	 * check-in response with resend true), send the products once more in a
+	 * full sync restricted to products, at the plugin's own pace. The run
+	 * counts as done when it completes; the next check-in says so
+	 * (docs/CATALOG_CONTRACT.md 5.2 rule 3). Nothing happens while a full sync
+	 * is under way: it runs again when that has finished.
+	 *
+	 * @since   0.4.2
+	 * @param   bool $retry  True to start again a run that did not finish.
+	 * @return  void
+	 */
+	public function maybe_resend_catalog( $retry = false ) {
+		$catalog = SAMOMIND()->catalog;
+		if ( ! $catalog->resend_wanted( $retry ) ) {
+			return;
+		}
+		$connection = SAMOMIND()->connection;
+		if ( ! $connection->is_connected() || $connection->is_blocked() ) {
+			return;
+		}
+		$state = $this->get_state();
+		if ( 'running' === $state['full']['state'] ) {
+			return;
+		}
+		if ( ! in_array( 'product', SAMOMIND()->content->get_post_types(), true ) ) {
+			// Nothing to send: the resend is done.
+			$catalog->note_full_sync_done( true );
+			return;
+		}
+
+		$state['full']        = array(
+			'state'       => 'running',
+			'run_id'      => wp_generate_uuid4(),
+			'cursor'      => 0,
+			'begun'       => false,
+			'total'       => SAMOMIND()->content->count_candidates( array( 'product' ) ),
+			'sent'        => 0,
+			'accepted'    => 0,
+			'unchanged'   => 0,
+			'refused'     => 0,
+			'started_at'  => time(),
+			'finished_at' => 0,
+			'message'     => '',
+			'only'        => 'product',
+			'catalog'     => true,
+		);
+		$state['batch_limit'] = 0;
+		$this->save_state( $state );
+		$catalog->mark_resend_running();
 		$this->clear_retry();
 		SAMOMIND()->scheduler->schedule_worker( 0 );
 	}
@@ -386,6 +463,8 @@ class SAMOMIND_Sync {
 		if ( 'product' === $state['full']['only'] ) {
 			update_option( self::CARDS_OPTION, self::CARDS_VERSION, true );
 		}
+		// A run that began with the catalog advertised carried the catalog part of every product it covered.
+		SAMOMIND()->catalog->note_full_sync_done( ! empty( $state['full']['catalog'] ) && in_array( $state['full']['only'], array( '', 'product' ), true ) );
 	}
 
 	/**
@@ -491,6 +570,11 @@ class SAMOMIND_Sync {
 	 * @return  void
 	 */
 	public function on_post_meta_change( $meta_id, $post_id, $meta_key = '' ) {
+		if ( SAMOMIND()->catalog->is_tier_meta_key( (string) $meta_key ) ) {
+			// A quantity price tier on a product, or on one of its variations, changes the product's catalog part.
+			$this->on_shop_product_change( (int) $post_id );
+			return;
+		}
 		if ( ! SAMOMIND()->builders->is_builder_meta_key( (string) $meta_key ) ) {
 			return;
 		}
@@ -531,7 +615,13 @@ class SAMOMIND_Sync {
 
 		$now = $this->now();
 		if ( isset( $this->shop_seen[ $id ] ) && $now - $this->shop_seen[ $id ] < self::SHOP_REQUEUE_GUARD ) {
-			return;
+			// A second change in the same request is not queued again, unless the product just became ineligible or eligible: a stock status that hides it from the shop must still turn the queued push into a delete.
+			$eligible = SAMOMIND()->content->is_eligible( $post );
+			$queue    = $this->get_queue();
+			$queued   = isset( $queue['items'][ (string) $id ]['op'] ) ? $queue['items'][ (string) $id ]['op'] : '';
+			if ( ( $eligible && 'push' === $queued ) || ( ! $eligible && 'delete' === $queued ) ) {
+				return;
+			}
 		}
 		$this->shop_seen[ $id ] = $now;
 
@@ -678,7 +768,7 @@ class SAMOMIND_Sync {
 	 */
 	public function seconds_until_due() {
 		$state = $this->get_state();
-		if ( 'running' === $state['full']['state'] || 'running' === $state['reconcile']['state'] ) {
+		if ( 'running' === $state['full']['state'] || 'running' === $state['reconcile']['state'] || $this->has_type_jobs() ) {
 			return 0;
 		}
 		$queue = $this->get_queue();
@@ -696,9 +786,11 @@ class SAMOMIND_Sync {
 	/**
 	 * Hooked to update_option_samomind_post_types: queue deletes
 	 * for every published item of a type that was just unticked, and pushes
-	 * for every published item of a type that was just ticked again. A
-	 * later change replaces an earlier queued one for the same item, so an
-	 * untick followed quickly by a re-tick ends as a push.
+	 * for the items of a type that was just ticked again. The posts are not
+	 * read here: a job per type is stored and the worker queues it a page of
+	 * posts at a time (feed_type_jobs()), so no request writes a list as long
+	 * as the shop. A later change of the same type replaces the earlier job,
+	 * so an untick followed quickly by a re-tick ends as a push.
 	 *
 	 * @since   0.1.0
 	 * @param   mixed $old_value  Previous selection.
@@ -715,28 +807,131 @@ class SAMOMIND_Sync {
 			return;
 		}
 
-		// The settings change is the event: its time keeps the keys stable
-		// across worker re-runs and distinct from an earlier change.
-		$changed = 'excluded@' . time();
-		$queue   = $this->get_queue();
 		foreach ( $unticked as $post_type ) {
-			foreach ( SAMOMIND()->content->get_published_ids( (string) $post_type ) as $post_id ) {
-				$queue['items'][ (string) $post_id ] = array(
-					'op'    => 'delete',
-					'event' => self::event_id( 'delete', $post_id, $changed ),
-				);
-			}
+			$this->add_type_job( 'delete', (string) $post_type );
 		}
 		foreach ( $reticked as $post_type ) {
-			foreach ( SAMOMIND()->content->get_included_ids( (string) $post_type ) as $post_id ) {
-				$queue['items'][ (string) $post_id ] = array(
-					'op'    => 'push',
-					'event' => self::event_id( 'push', $post_id, 'included@' . time() ),
-				);
-			}
+			$this->add_type_job( 'push', (string) $post_type );
 		}
-		$this->save_queue( $queue );
 		SAMOMIND()->scheduler->schedule_worker( 0 );
+	}
+
+	/**
+	 * Hooked to the options a quantity pricing plugin keeps its shop-wide
+	 * rules in: they change the tiers of every product, so every product is
+	 * pushed again (a page at a time).
+	 *
+	 * @since   0.4.2
+	 * @return  void
+	 */
+	public function on_global_tiers_changed() {
+		if ( ! SAMOMIND()->connection->is_connected() || ! SAMOMIND()->catalog->is_active() || ! SAMOMIND()->content->is_tracked_type( 'product' ) ) {
+			return;
+		}
+		$this->add_type_job( 'push', 'product' );
+		SAMOMIND()->scheduler->schedule_worker( 0 );
+	}
+
+	/**
+	 * The pending type jobs.
+	 *
+	 * @since   0.4.2
+	 * @return  array[]
+	 */
+	private function get_type_jobs() {
+		$jobs = get_option( self::JOBS_OPTION, array() );
+		return is_array( $jobs ) ? array_values( $jobs ) : array();
+	}
+
+	/**
+	 * Whether a type change is still being queued.
+	 *
+	 * @since   0.4.2
+	 * @return  bool
+	 */
+	public function has_type_jobs() {
+		return ! empty( $this->get_type_jobs() );
+	}
+
+	/**
+	 * Store a job for a type, replacing an earlier job for the same type.
+	 * The time keeps its event ids stable across worker re-runs and distinct
+	 * from an earlier change.
+	 *
+	 * @since   0.4.2
+	 * @param   string $op    delete or push.
+	 * @param   string $type  Post type.
+	 * @return  void
+	 */
+	private function add_type_job( $op, $type ) {
+		$jobs   = array_values(
+			array_filter(
+				$this->get_type_jobs(),
+				function ( $job ) use ( $type ) {
+					return $job['type'] !== $type;
+				}
+			)
+		);
+		$jobs[] = array(
+			'op'     => $op,
+			'type'   => $type,
+			'cursor' => 0,
+			'at'     => $this->now(),
+		);
+		update_option( self::JOBS_OPTION, $jobs, false );
+	}
+
+	/**
+	 * Queue the next page of the first type job, while the queue is short.
+	 * Posts are read by id order after the job's cursor, so each step reads
+	 * and writes at most FEED_CHUNK posts.
+	 *
+	 * Deletes cover every published post of the type, as before. Pushes cover
+	 * only what is eligible now: a hidden or excluded product is not queued
+	 * when a type is ticked again.
+	 *
+	 * @since   0.4.2
+	 * @return  void
+	 */
+	private function feed_type_jobs() {
+		$jobs = $this->get_type_jobs();
+		if ( empty( $jobs ) ) {
+			return;
+		}
+		$queue = $this->get_queue();
+		if ( count( $queue['items'] ) >= self::FEED_CHUNK ) {
+			return;
+		}
+
+		$job     = $jobs[0];
+		$content = SAMOMIND()->content;
+		if ( 'delete' === $job['op'] ) {
+			$page = $content->get_type_ids( $job['type'], (int) $job['cursor'], self::FEED_CHUNK );
+		} else {
+			$page = $content->get_eligible_type_ids( $job['type'], (int) $job['cursor'], self::FEED_CHUNK );
+		}
+
+		foreach ( $page['ids'] as $post_id ) {
+			$queue['items'][ (string) $post_id ] = array(
+				'op'    => $job['op'],
+				'event' => self::event_id( $job['op'], $post_id, ( 'delete' === $job['op'] ? 'excluded@' : 'included@' ) . $job['at'] ),
+			);
+		}
+		if ( ! empty( $page['ids'] ) ) {
+			$this->save_queue( $queue );
+		}
+
+		if ( $page['scanned'] < self::FEED_CHUNK ) {
+			array_shift( $jobs );
+		} else {
+			$jobs[0]['cursor'] = (int) $page['last'];
+		}
+		if ( empty( $jobs ) ) {
+			delete_option( self::JOBS_OPTION );
+		} else {
+			update_option( self::JOBS_OPTION, $jobs, false );
+		}
+		SAMOMIND_Content::release_runtime_cache();
 	}
 
 	/**
@@ -776,6 +971,7 @@ class SAMOMIND_Sync {
 
 		// An update to 0.4.1 resends the products once; this is the retry if that did not happen yet.
 		$this->maybe_resend_products();
+		$this->maybe_resend_catalog( true );
 
 		if ( $can_checkin && $connection->is_checkin_due() ) {
 			$result = $connection->checkin( false );
@@ -839,7 +1035,8 @@ class SAMOMIND_Sync {
 				break;
 			}
 
-			$result = $client->post( $request['endpoint'], $request['payload'], $request['key'] );
+			// A refusal of the catalog fields is answered once without them (A5).
+			$result = SAMOMIND()->catalog->post( $client, $request['endpoint'], $request['payload'], $request['key'] );
 			++$sent;
 			// The posts of that batch are not needed again: drop this request's copy of the cache.
 			SAMOMIND_Content::release_runtime_cache();
@@ -910,7 +1107,10 @@ class SAMOMIND_Sync {
 	public function next_request() {
 		$connection = SAMOMIND()->connection;
 		$source_id  = $connection->get_source_id();
-		$queue      = $this->get_queue();
+
+		// A type that was ticked or unticked is queued a page at a time.
+		$this->feed_type_jobs();
+		$queue = $this->get_queue();
 
 		$deletes = array();
 		$pushes  = array();
@@ -1039,9 +1239,11 @@ class SAMOMIND_Sync {
 		return array(
 			'type'     => 'push',
 			'endpoint' => '/documents',
-			'payload'  => array(
-				'source_id' => SAMOMIND()->connection->get_source_id(),
-				'documents' => $documents,
+			'payload'  => SAMOMIND()->catalog->augment_push(
+				array(
+					'source_id' => SAMOMIND()->connection->get_source_id(),
+					'documents' => $documents,
+				)
 			),
 			'key'      => self::batch_key( 'push', $events ),
 			'events'   => $events,
@@ -1107,10 +1309,12 @@ class SAMOMIND_Sync {
 		return array(
 			'type'     => 'sync_batch',
 			'endpoint' => '/documents',
-			'payload'  => array(
-				'source_id'   => $source_id,
-				'documents'   => $documents,
-				'sync_cursor' => (string) $cursor,
+			'payload'  => SAMOMIND()->catalog->augment_push(
+				array(
+					'source_id'   => $source_id,
+					'documents'   => $documents,
+					'sync_cursor' => (string) $cursor,
+				)
 			),
 			'key'      => SAMOMIND_Client::event_key( 'sync', array( $full['run_id'], (string) $full['cursor'], (string) $cursor ) ),
 			'cursor'   => $cursor,

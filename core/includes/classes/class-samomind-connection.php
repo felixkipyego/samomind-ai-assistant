@@ -244,6 +244,7 @@ class SAMOMIND_Connection {
 			: __( 'Samomind no longer knows this site; it may have been removed in the dashboard.', 'samomind-ai-assistant' );
 
 		SAMOMIND()->sync->reset();
+		SAMOMIND()->catalog->forget();
 		update_option(
 			self::OPTION,
 			array(
@@ -295,11 +296,13 @@ class SAMOMIND_Connection {
 		);
 		// Order status capabilities, only once the shop has opted in (docs/ORDERS_CONTRACT.md).
 		$payload = array_merge( $payload, SAMOMIND()->orders->payload_addition() );
+		// Catalog fields, only while Samomind advertises them (docs/CATALOG_CONTRACT.md A4).
+		$payload = SAMOMIND()->catalog->augment_request( $payload );
 
-		$result = $this->client()->post( '/connect', $payload, SAMOMIND_Client::fresh_key( 'connect' ) );
+		$result = SAMOMIND()->catalog->post( $this->client(), '/connect', $payload, SAMOMIND_Client::fresh_key( 'connect' ) );
 		// Contract 5.4: connect_conflict means "retry connect".
 		if ( is_wp_error( $result ) && 'connect_conflict' === $result->get_error_code() ) {
-			$result = $this->client()->post( '/connect', $payload, SAMOMIND_Client::fresh_key( 'connect' ) );
+			$result = SAMOMIND()->catalog->post( $this->client(), '/connect', $payload, SAMOMIND_Client::fresh_key( 'connect' ) );
 		}
 
 		if ( is_wp_error( $result ) ) {
@@ -332,6 +335,9 @@ class SAMOMIND_Connection {
 				'failing_since'    => 0,
 			)
 		);
+
+		// What Samomind offers now decides what the first sync carries.
+		SAMOMIND()->catalog->read_advertisement( $result );
 
 		// Contract 9: first sync on connect. Sync begin returns any stored cursor.
 		SAMOMIND()->sync->start_full_sync();
@@ -379,6 +385,7 @@ class SAMOMIND_Connection {
 	public function forget() {
 		delete_option( self::OPTION );
 		SAMOMIND()->sync->reset();
+		SAMOMIND()->catalog->forget();
 	}
 
 	/**
@@ -421,11 +428,13 @@ class SAMOMIND_Connection {
 		}
 		// Order status capabilities, only once the shop has opted in (docs/ORDERS_CONTRACT.md).
 		$payload = array_merge( $payload, SAMOMIND()->orders->payload_addition() );
+		// Catalog fields, only while Samomind advertises them (docs/CATALOG_CONTRACT.md A4).
+		$payload = SAMOMIND()->catalog->augment_request( $payload );
 		$key     = $manual
 			? SAMOMIND_Client::fresh_key( 'checkin' )
 			: SAMOMIND_Client::event_key( 'checkin', array( $state['source_id'], gmdate( 'Y-m-d-H' ) ) );
 
-		$result = $this->client()->post( '/checkin', $payload, $key );
+		$result = SAMOMIND()->catalog->post( $this->client(), '/checkin', $payload, $key );
 
 		if ( is_wp_error( $result ) ) {
 			$action = $this->handle_error( $result );
@@ -433,6 +442,9 @@ class SAMOMIND_Connection {
 				return $result;
 			}
 			$result = array();
+		} else {
+			// A real answer says what is advertised now, and whether a catalog resend is asked for.
+			SAMOMIND()->catalog->read_advertisement( $result );
 		}
 
 		$versions = isset( $result['supported_api_versions'] ) ? array_map( 'strval', (array) $result['supported_api_versions'] ) : $state['supported_versions'];

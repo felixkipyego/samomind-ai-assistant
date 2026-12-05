@@ -56,6 +56,8 @@ class SAMOMIND_Run {
 
 		// Order status: REST endpoints for Samomind and the shopper's browser (docs/ORDERS_CONTRACT.md).
 		( new SAMOMIND_Orders_Rest( SAMOMIND()->orders ) )->register_hooks();
+		// Catalog search: the live check endpoint (docs/CATALOG_CONTRACT.md 5.7).
+		( new SAMOMIND_Catalog_Rest() )->register_hooks();
 		add_action( SAMOMIND_Scheduler::HOURLY_HOOK, array( 'SAMOMIND_Orders_State', 'purge_expired' ) );
 		add_action( 'before_woocommerce_init', array( $this, 'declare_woocommerce_compatibility' ) );
 
@@ -97,6 +99,12 @@ class SAMOMIND_Run {
 		add_action( SAMOMIND_Scheduler::WORKER_HOOK, array( $sync, 'run' ) );
 		add_action( SAMOMIND_Scheduler::HOURLY_HOOK, array( $sync, 'on_hourly' ) );
 		add_action( 'init', array( $sync, 'maybe_resend_products' ), 20 );
+		add_action( 'init', array( $sync, 'maybe_resend_catalog' ), 21 );
+		// A quantity pricing plugin's shop-wide rules change every product's tiers.
+		foreach ( SAMOMIND_Catalog_Tiers::OPTION_KEYS as $samomind_tier_option ) {
+			add_action( 'update_option_' . $samomind_tier_option, array( $sync, 'on_global_tiers_changed' ) );
+			add_action( 'add_option_' . $samomind_tier_option, array( $sync, 'on_global_tiers_changed' ) );
+		}
 		add_action( 'admin_init', array( SAMOMIND()->scheduler, 'ensure_hourly' ) );
 
 		// WP-CLI commands (docs/ARCHITECTURE.md A7).

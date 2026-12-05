@@ -109,7 +109,9 @@ class SAMOMIND_Orders_State {
 		if ( self::DB_VERSION === (string) get_option( self::DB_OPTION, '' ) ) {
 			return;
 		}
-		if ( '' === (string) get_option( SAMOMIND_Orders_Settings::SECRET, '' ) && '1' !== (string) get_option( SAMOMIND_Orders_Settings::OPT_IN, '0' ) ) {
+		// The table also holds the live check's nonces, so a shop with the catalog advertised needs it too.
+		$catalog = SAMOMIND()->catalog->get_state();
+		if ( '' === (string) get_option( SAMOMIND_Orders_Settings::SECRET, '' ) && '1' !== (string) get_option( SAMOMIND_Orders_Settings::OPT_IN, '0' ) && ! $catalog['api'] ) {
 			return;
 		}
 		self::install();

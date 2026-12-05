@@ -1,0 +1,248 @@
+> Copy of SamoMind docs/design/F-45-plugin-0.4.2-contract.md (SamoMind origin/main at 6925135). Do not edit above the Amendments section: change it in SamoMind and copy it again. When SamoMind's copy contains the amendments, copy it again and drop the Amendments section.
+
+# F-45 plugin 0.4.2 contract (catalog fields and the live check)
+
+Felix, 5 Dec 2026. Written for the plugin session. It is section 5 of `docs/design/F-45-catalog-search.md` and must stay identical to it. Section numbers 7 (live check, backend), 20 (rollout) and 22 (open questions) below refer to that file. Nothing here is built. The plugin repo is not edited by the golive session.
+
+### 5.1 What the plugin sends, in one paragraph
+
+Plugin 0.4.2 adds a `catalog` object to each product document it pushes, a `catalog_shop` object to each push request and to connect and check-in, and one new signed endpoint for the live check. It sends the catalog part only when the backend has advertised it (5.2). It never sends role-based, wholesale or customer-specific prices (Q3). It sends no stock quantities in v1, only the status. Everything below is plain data. No HTML.
+
+### 5.2 Versioning and the handshake (the push models are `extra="forbid"`)
+
+The push schemas refuse unknown fields (`backend/app/ingest/push_schemas.py:22-24`), so an old backend refuses a body with a new field, and a new backend must not break an old plugin. The rules:
+
+1. The backend advertises the catalog API version in the connect response and the check-in response, as a new optional field `catalog`:
+   `"catalog": {"api": ["1"], "resend": false}`
+   It is present ONLY when `catalog_search` is Testing or Live for that tenant. Today the only advertised value is `supported_api_versions` in the check-in response (`push_schemas.py:202-205`); the plugin ignores response keys it does not read (`class-samomind-connection.php:300-330,435-445`), so old plugins are unaffected.
+2. The plugin sends `catalog` and `catalog_shop` ONLY when the last connect or check-in response contained `catalog.api` with a version it speaks ("1"). Otherwise it sends exactly what 0.4.1 sends.
+3. `resend: true` in a check-in response means "send the catalog part for every product again". The backend sets it when the switch has just been turned on for the tenant, and clears it when the plugin reports `catalog.resend_done` at the next check-in. The plugin does it with the cursor-based full sync restricted to products (the same pattern as `maybe_resend_products`, `sync.php:329-383`), at the plugin's own pace.
+4. The plugin reports `catalog` capabilities in connect and check-in (added to the capabilities object, which today holds only `orders`, `push_schemas.py:44-66`):
+   ```
+   "capabilities": {
+     "orders": { ...as today... },
+     "catalog": {
+       "api": 1,
+       "live_check": true,
+       "pricing_plugin": "tiered_pricing_table" | "wpc_price_by_quantity" | "none" | "other",
+       "resend_done": false
+     }
+   }
+   ```
+   `pricing_plugin` is `other` when the shop has a pricing plugin the plugin cannot read, `none` when it has no quantity pricing plugin.
+5. A shop on plugin 0.4.1 or older keeps today's behaviour fully. `catalog_search` is not offered for it, and Admin > Features shows the reason "needs plugin 0.4.2". The backend decides this from `sources.config.connector_version` and `sources.config.capabilities.catalog`.
+6. Backend first, always. The backend is deployed with the catalog accept path before plugin 0.4.2 is released (section 20). A plugin must never send a catalog part to a backend that did not advertise it.
+
+### 5.3 The JSON
+
+The document-level field is `catalog`. It is a sibling of `fields`, not inside it. The backend accepts it as a bounded object (at most 256 KB serialized) and validates it in the apply step, so a bad catalog part never refuses the whole push (the document is applied for text, the catalog part is dropped, and the response lists the code `catalog_invalid` for that external id).
+
+Request level, beside `source_id`, `documents` and `sync_cursor`:
+
+```json
+"catalog_shop": {
+  "currency": "KES",
+  "price_format": {
+    "decimals": 2,
+    "decimal_sep": ".",
+    "thousand_sep": ",",
+    "symbol": "KSh",
+    "symbol_pos": "left"
+  },
+  "tax_display": "incl",
+  "search_url_template": "https://shop.example/?s={q}&post_type=product"
+}
+```
+
+- `symbol_pos` is one of `left`, `right`, `left_space`, `right_space` (WooCommerce `woocommerce_currency_pos`).
+- `tax_display` is `incl`, `excl` or `unknown` (`woocommerce_tax_display_shop`). It says how the shop displays prices.
+- `search_url_template` is https, the same host as the shop, and contains `{q}` exactly once. The backend URL-encodes the query. Without it the "See all on the shop" link is hidden.
+- The same object is sent as the top-level `catalog_shop` of the connect and check-in requests too (not inside `capabilities`).
+
+Document level, for a product document (`kind: "product"`):
+
+```json
+"catalog": {
+  "v": 1,
+  "type": "variable",
+  "price": "10000.00",
+  "regular_price": "10000.00",
+  "sale_price": null,
+  "price_on_request": false,
+  "availability": "in_stock",
+  "brand": "Deye",
+  "category_path": ["Inverters", "Single phase"],
+  "tags": ["hybrid"],
+  "sku": "SUN-5K-SG04LP1",
+  "gtin": null,
+  "position": 12,
+  "image_url": "https://shop.example/wp-content/uploads/sun-5k-328x328.jpg",
+  "attributes": [
+    {"name": "Power", "slug": "pa_power", "values": ["5 kW"], "variation": true},
+    {"name": "Phase", "slug": "pa_phase", "values": ["Single phase"], "variation": false}
+  ],
+  "options": [{"name": "Power", "values": ["5 kW", "8 kW"]}],
+  "variants": [
+    {
+      "id": "1234",
+      "sku": "SUN-5K",
+      "url": "https://shop.example/product/sun-5k/?attribute_pa_power=5-kw",
+      "image_url": "https://shop.example/wp-content/uploads/sun-5k-v-328x328.jpg",
+      "options": {"Power": "5 kW"},
+      "price": "10000.00",
+      "regular_price": "10000.00",
+      "sale_price": null,
+      "availability": "in_stock",
+      "qty_rules": {"min": 1, "max": null, "step": 1},
+      "breaks": null
+    }
+  ],
+  "qty_rules": {"min": 1, "max": null, "step": 1},
+  "breaks": {
+    "method": "whole_order",
+    "bands": [
+      {"from": 1,   "to": 100,  "unit_price": "10000.00"},
+      {"from": 101, "to": 500,  "unit_price": "9500.00"},
+      {"from": 501, "to": null, "unit_price": "8000.00"}
+    ]
+  },
+  "pricing_plugin": "tiered_pricing_table",
+  "variants_truncated": false
+}
+```
+
+Field rules:
+
+| Field | Rule |
+|---|---|
+| `v` | 1. The backend refuses (drops the catalog part) any other value. |
+| `type` | `simple`, `variable`, `grouped`, `external`. A grouped product sends `variants: []`, a price range is not a price (send `price: null` and `price_on_request: false`; the backend shows the group's product link). |
+| prices | Decimal strings with a dot, no symbol, no separators, in the shop's currency, exactly as the shop displays them to a guest (tax display setting applied, no role pricing). `null` when absent. A price the guest cannot see (price hidden) is `price: null` with `price_on_request: true`. |
+| `sale_price` | Sent only while the sale is active now (dates checked by the plugin). |
+| `availability` | `in_stock`, `out_of_stock`, `backorder`. No quantities in v1. |
+| `brand` | The name of the first term in `product_brand` (WooCommerce 9.6 and later), else `null`. A third-party brand taxonomy is NOT read in v1. |
+| `category_path` | Names, from the most general to the most specific, of one primary `product_cat` path. Brand and tags are separate fields (today they are mixed into `fields.categories`, so they cannot be told apart, `class-samomind-content.php:476-491`). |
+| `gtin` | WooCommerce `global_unique_id` (`abstract-wc-product.php:74`), digits and dashes only. The minimum WooCommerce version that has it is NOT CONFIRMED (recalled as 9.2); the plugin sends `null` when the getter does not exist. |
+| `position` | The product's `menu_order`. |
+| `image_url` | https, at least 328 px wide when such a size exists (not the 150 px thumbnail), else the largest available, else `null`. |
+| `attributes` | The shop's display names and values, in the shop's order. `variation: true` for attributes used to make variants. At most 30 attributes, 20 values each, 80 characters each. |
+| `options` | The variation options with their values, in the shop's order (what the sizes grid shows). |
+| `variants[].url` | The variant URL (the product URL with the attribute query), https, same host. |
+| `variants[].options` | One value per option name. |
+| `qty_rules` | `min` (default 1), `max` (`null` = none), `step` (default 1). Read from WooCommerce itself (`min_qty` and `max_qty` of the variation data) and, when installed, the official "Min/Max Quantities" extension. Which of these to read in v1 is Open question 2 (section 22). |
+| `breaks` | `null` when the product has no quantity pricing the plugin can read. `method` is `whole_order` (all units at the band's price) or `per_band` (each band priced separately). `bands` are sorted, start at 1, do not overlap, the last has `to: null`. Percentage tiers are converted to unit prices by the plugin (rounded to the shop's decimals). Role-only, wholesale and customer tiers are dropped. |
+| `variants[].breaks` | Same shape as `breaks`, for a variant that has its own. When a variant has none, the product's `breaks` apply. |
+| `pricing_plugin` | As in the capabilities object. |
+| `variants_truncated` | `true` when the product had more variants than the limit (5.4). |
+
+Prices that a quantity pricing plugin changes in the cart are NOT the catalog price. The `price` field is the base price a guest sees at quantity 1 (`get_price()` for the product page). The bands carry the rest.
+
+### 5.4 Limits
+
+| Limit | Value | When exceeded |
+|---|---|---|
+| Variants per product | 100 | The first 100 by `menu_order` are sent and `variants_truncated` is `true`. The backend shows the options it has and a "More on the shop" link. A quote for a variant that is not synced is answered from the live check (section 7) or not at all. |
+| Bands per variant or product | 12 | The plugin sends no `breaks` for that product (so no quote) and the backend shows "Quantity discounts may apply at checkout." |
+| Attributes, values | 30 and 20 | Extra ones are dropped by the plugin. |
+| `catalog` object size | 256 KB serialized | The catalog part is dropped for that document (`catalog_invalid`). |
+| Push body | 2 MiB, 50 documents (unchanged, `config.py:172-184`) | The plugin batches by bytes as it does today (`sync.php:986-1003`). A product with 100 variants and 12 bands is about 60 KB, so a batch of 50 can exceed 2 MiB: the plugin must split by bytes, not only by count. |
+
+### 5.5 What the plugin must change about eligibility (carried from 0.4.1)
+
+1. Honour `woocommerce_hide_out_of_stock_items`: an out-of-stock product is not eligible when it is on (queue a delete when a product goes out of stock). Out-of-stock variations are dropped by WooCommerce itself.
+2. Hidden catalog visibility, private, password-protected, draft and excluded ids stay excluded (unchanged).
+3. A product update that changes only a quantity-pricing plugin's meta must still queue a push. No hook exists for that today (`sync.php:493-500` watches only builder meta). The plugin session adds the two tier plugins' meta keys to the watched list, or hooks their save action.
+
+### 5.6 Tier plugins: the normalized model and the adapter checklist
+
+The normalized model is `breaks` and `qty_rules` above. The PLUGIN SESSION must answer each item below from the plugin's OWN code (install each plugin on a local site and read a product's post meta). Nothing here is confirmed: on 5 Dec 2026 no code of either plugin was installed locally and nothing was fetched from the network.
+
+| # | Question to answer for "Tiered Pricing Table for WooCommerce" and for "WPC Price by Quantity" |
+|---|---|
+| 1 | Where the tiers are stored (post meta keys on the product and on each variation, global rules, category rules). |
+| 2 | Whole order or per band: does a unit's price change for all units at a threshold, or only for the units above it? Is there a switch for it, and where is it stored? |
+| 3 | Does the quantity count per variation, or across all variations of a product? |
+| 4 | How percentage tiers are stored, and the base they apply to (regular price, sale price, price after another filter). |
+| 5 | How sale prices interact with tiers (does a sale price replace the tier price or stack). |
+| 6 | How role-only tiers are stored, so the adapter can drop them. A tier visible only to a role must never be sent. |
+| 7 | What a guest can see on the product page (only that is public). |
+| 8 | Whether `get_price()` returns the base price outside the cart (so the base price in `price` is right). |
+| 9 | Which action or filter to hook so a change to the tiers queues a push (5.5 item 3). |
+| 10 | The tested version range, and what the adapter does outside it (send no `breaks`, set `pricing_plugin: "other"`). |
+
+A shop with any other pricing plugin: `breaks: null`, `pricing_plugin: "other"`. The backend then shows the base price plus "Quantity discounts may apply at checkout."
+
+### 5.7 The live check endpoint (F-16), shop side
+
+One new signed endpoint, copied from the orders pattern (`class-samomind-orders-rest.php:115-136,247-310`, `class-samomind-orders-auth.php:176-274`):
+
+- `POST /wp-json/samomind/v1/catalog/live`, `permission_callback __return_true`, signature verified inside the handler.
+- Headers: `X-SamoMind-Catalog-Key-Id`, `-Timestamp`, `-Nonce`, `-Signature` (`v1=<hex>`), `-Version` (`1`).
+- Signed message: `samomind-catalog-v1\n<timestamp>\n<key_id>\n<nonce>\nPOST <path>\n<raw body>`, HMAC-SHA256. The label is its own, so a catalog signature is never valid for the orders endpoints or for ingest.
+- Replay protection exactly as orders: clock window of 120 seconds, the nonce stored for 300 seconds with one INSERT against a UNIQUE key, stored only after the signature passes, fail closed.
+- The response is signed with `samomind-catalog-v1-response\n<nonce>\n<status>\n<body>` in header `X-SamoMind-Catalog-Signature`. Today `serve_signed` signs only routes under `/samomind/v1/orders/` (`orders-rest.php:148-158,211-217`, NOT CONFIRMED beyond the read); the plugin session must extend that check to the catalog route.
+- Request body: `{"request_id": "<uuid>", "ids": ["1234", "1235"]}`. At most 10 ids. No visitor data of any kind.
+- Response body (public data only, as a guest sees it):
+
+```json
+{
+  "items": [
+    {
+      "id": "1234",
+      "found": true,
+      "visible": true,
+      "price": "10000.00",
+      "regular_price": "10000.00",
+      "sale_price": null,
+      "availability": "in_stock",
+      "qty_rules": {"min": 1, "max": null, "step": 1},
+      "breaks": {"method": "whole_order", "bands": [ ... ]},
+      "variants": [
+        {"id": "1235", "price": "10000.00", "regular_price": "10000.00",
+         "sale_price": null, "availability": "out_of_stock", "breaks": null}
+      ]
+    }
+  ],
+  "server_time": 1796400000
+}
+```
+
+`found: false` or `visible: false` means the product is gone or hidden: the backend drops it from the list and corrects the count. The shop clamps the id count to its own ceiling (10).
+
+The key (proposed, `P3`): the live-check key is derived, not pasted. `key = HMAC-SHA256(ingest_secret, "samomind-catalog-live-v1")`, and the key id is `smck_` plus the first 12 hex characters of `SHA-256(key)`. Both sides can compute it, the label separates it from ingest signing, and a leaked live key reveals only public data. How the backend stores the ingest secret is NOT CONFIRMED in this design (the push signing reads it to verify, `push.py:198-221`): if it is stored only as a hash, the fallback is that the backend issues a separate random live secret in the connect and check-in response (over the same TLS channel, signed), once per source, stored encrypted like other secrets. Phase B decides after reading the key storage.
+
+### 5.8 The 0.4.1 leftover: `on_post_types_updated`
+
+Today it is not cursor based: for each unticked type it loads every published id and writes one big queue option in the request that saves the settings (`sync.php:708-745`, `get_published_ids` content.php:846-860). With thousands of products that is one large array and one large write. Plugin 0.4.2 makes it cursor based like the full sync (`start_full_sync` and `get_candidate_ids` page by `ID > cursor LIMIT n`, `content.php:788-805`). It also stops queueing hidden products on re-tick (`get_included_ids` does not apply the hidden and excluded checks, so re-ticking queues pushes that become deletes later). Recorded as deferred from 0.4.1 in the plugin changelog.
+
+### 5.9 Contract tests
+
+The plugin's `tests/contract` validates its requests against `docs/openapi.json`. Phase B adds `catalog_shop`, `catalog` (as an object with documented properties), the new response fields and the live-check request and response shapes to the OpenAPI document (`make openapi`). The additive check must pass: all changes are new keys (`backend/scripts/check_openapi_additive.py`).
+
+## Amendments (Felix, 5 Dec 2026)
+
+A1. Quantity rules (replaces the qty_rules row of 5.3; settles open question 2):
+  - Read each product's and each variation's minimum and step (multiple_of) the way WooCommerce's own Store API computes them: Automattic\WooCommerce\StoreApi\Utilities\QuantityLimits, get_add_to_cart_limits(). That covers any min/max plugin that uses WooCommerce's quantity filters, the official Min/Max Quantities extension included.
+  - WooCommerce caps the maximum by the stock level, and defaults it to a large number (9999). So send `max` ONLY when it comes from a real rule (sold individually, or a min/max plugin's rule). Never send it when it equals the stock level, the default, or anything you cannot attribute to a rule. When in doubt, send `max: null`.
+  - "No stock quantities in v1" must hold: no field, however named, may reveal a stock count.
+  - If QuantityLimits is not available (older WooCommerce), or a value cannot be read reliably, send `qty_rules: {"min": 1, "max": null, "step": 1}` only when you know there are no rules. Otherwise send no `qty_rules` for that product.
+  - Confirm all of this in WooCommerce's own code, and cite file:line in your report.
+
+A2. The live-check key (5.7) is DERIVED only. Remove the fallback branch:
+  - key = HMAC-SHA256(ingest_secret, "samomind-catalog-live-v1");
+  - key id = "smck_" + the first 12 hex characters of SHA-256(key).
+  The backend reads the ingest secret to verify push signatures (SamoMind push.py, _StoredKey.secret, stored encrypted), so it computes the same key. The owner pastes nothing.
+
+A3. search_url_template:
+  - the value is {home_url}/?s={q}&post_type=product;
+  - {q} appears exactly once, and the backend fills it URL-encoded;
+  - send it only when home_url is https. The backend checks the host matches.
+
+A4. EVERY new field is sent only after an advertisement. This applies to `catalog`, `catalog_shop` and `capabilities.catalog`, in pushes, connect and check-in alike. This is how 5.2 rule 2 reads for every field.
+  - The first connect after install never carries them.
+  - Until the backend advertises catalog.api "1", every request body must be exactly what 0.4.1 sends (only connector_version changes).
+
+A5. Rollback safety (plugin-side behaviour, no new contract field):
+  - If a request that carries any catalog field is refused as invalid (a 4xx validation error), forget the advertisement, resend that request ONCE without the catalog fields, and log one line with no data.
+  - Send catalog fields again only after a later response advertises catalog.api "1".
+  This keeps a shop syncing if the backend is ever rolled back.
