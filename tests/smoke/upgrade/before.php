@@ -7,7 +7,7 @@
 
 require __DIR__ . '/mock-samomind.php';
 
-smoke_check( 'old plugin is running', defined( 'SAMOMIND_VERSION' ) && '0.4.1' !== SAMOMIND_VERSION );
+smoke_check( 'old plugin is running', defined( 'SAMOMIND_VERSION' ) && '0.4.2' !== SAMOMIND_VERSION );
 
 // A shop with pretty permalinks, which order status needs.
 update_option( 'permalink_structure', '/%postname%/' );
@@ -49,7 +49,9 @@ if ( class_exists( 'SAMOMIND_Orders_Settings' ) ) {
 	update_option( 'samomind_orders_share_items', '1', false );
 	SAMOMIND()->orders->accept_terms( 1 );
 	SAMOMIND_Orders_State::maybe_install();
-	smoke_check( 'the old plugin accepted the terms 2026-11', '2026-11' === SAMOMIND()->orders->get_terms()['version'] );
+	// 0.4.0 has the first terms (2026-11); 0.4.1 has the updated ones (2026-11-26).
+	$terms_taken = version_compare( SAMOMIND_VERSION, '0.4.1', '>=' ) ? '2026-11-26' : '2026-11';
+	smoke_check( 'the old plugin accepted the terms ' . $terms_taken, $terms_taken === SAMOMIND()->orders->get_terms()['version'] );
 }
 
 $connected = SAMOMIND()->connection->connect();
