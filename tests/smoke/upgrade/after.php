@@ -122,6 +122,16 @@ update_option( 'samomind_key_id', SMOKE_KEY_ID );
 update_option( 'samomind_api_base_url', SMOKE_API_BASE );
 smoke_check( 'saving the same key id and address keeps them', SMOKE_KEY_ID === get_option( 'samomind_key_id' ) && SMOKE_API_BASE === get_option( 'samomind_api_base_url' ) );
 
+// 0.4.2: nothing about the catalog is on until the service advertises it, and the live check answers a bad request like the order endpoints do.
+smoke_check( 'no catalog advertisement is kept after the update', ! SAMOMIND()->catalog->is_active() );
+$bad_live  = rest_do_request( new WP_REST_Request( 'POST', '/samomind/v1/catalog/live' ) );
+$bad_order = rest_do_request( new WP_REST_Request( 'POST', '/samomind/v1/orders/ping' ) );
+smoke_check( 'a live-check request without a signature is answered like an order request', $bad_live->get_status() === $bad_order->get_status() && $bad_live->get_data() === $bad_order->get_data() );
+SAMOMIND()->catalog->read_advertisement( array( 'catalog' => array( 'api' => array( '1' ) ) ) );
+smoke_check( 'an advertisement turns the catalog on', SAMOMIND()->catalog->is_active() );
+SAMOMIND()->catalog->read_advertisement( array() );
+smoke_check( 'a response without it turns the catalog off again', ! SAMOMIND()->catalog->is_active() );
+
 // A check-in and a full sync run, with a new page in the mix.
 $checkin = SAMOMIND()->connection->checkin( true );
 smoke_check( 'check-in works', ! is_wp_error( $checkin ) );
