@@ -24,6 +24,7 @@ from pydantic import ValidationError
 
 from app.features.woo_order_status import signing, texts
 from app.features.woo_order_status import schemas as orders
+from app.features.catalog_search import live_check
 from app.ingest import push
 from app.ingest import push_schemas as ingest
 from app.install.schemas import PluginConnectRequest
@@ -366,7 +367,16 @@ def check_catalog_answer(example):
                 if set(variant) != {"id", "price", "regular_price", "sale_price", "availability", "breaks"}:
                     problems.append(f"variant keys are {sorted(variant)}")
                 problems += check_breaks(variant.get("breaks"), "variant.breaks")
-    record("shop to Samomind", name, "live check (contract 5.7)", problems, "no model in Samomind's backend yet" if not problems else None)
+    if status != 401:
+        # Samomind's own checks: the response model and the response signature.
+        try:
+            live_check.LiveResponse.model_validate(body)
+        except ValidationError as error:
+            problems.append("LiveResponse refuses it: " + reason_of(error))
+        key = live_check.derive_key(example["secret"])
+        if not live_check.response_is_valid(key, example["nonce"], status, example["body_raw"].encode(), example["signature"]):
+            problems.append("Samomind's response_is_valid() refuses the signature")
+    record("shop to Samomind", name, "LiveResponse and response_is_valid", problems)
 
 
 def check_catalog_live_request(example):
@@ -385,7 +395,17 @@ def check_catalog_live_request(example):
     body = json.loads(example["body_raw"])
     if sorted(body) != ["ids", "request_id"] or len(body["ids"]) > 10 or not all(isinstance(i, str) for i in body["ids"]):
         problems.append("body is request_id and at most 10 ids as strings")
-    record("Samomind to shop", example["message"], "live check request (contract 5.7)", problems, "no model in Samomind's backend yet")
+    # Samomind's own functions: the key, its id and the request signature.
+    own_key = live_check.derive_key(example["secret"])
+    if example["key_id"] != live_check.key_id_of(own_key):
+        problems.append("Samomind's key_id_of() gives another key id")
+    own = live_check.sign_request(own_key, example["timestamp"], example["key_id"], example["nonce"], example["path"], example["body_raw"].encode())
+    if example["headers"]["X-SamoMind-Catalog-Signature"] != own:
+        problems.append("Samomind's sign_request() gives another signature")
+    for header in (live_check.HEADER_KEY_ID, live_check.HEADER_TIMESTAMP, live_check.HEADER_NONCE, live_check.HEADER_SIGNATURE, live_check.HEADER_VERSION):
+        if header not in example["headers"]:
+            problems.append("missing header " + header)
+    record("Samomind to shop", example["message"], "sign_request and key_id_of", problems)
 
 
 def check_catalog_static(plugin: pathlib.Path):

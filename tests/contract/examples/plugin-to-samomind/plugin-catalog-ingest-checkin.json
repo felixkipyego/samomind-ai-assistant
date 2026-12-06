@@ -6,9 +6,9 @@
     "headers": {
         "X-SamoMind-API-Version": "1",
         "X-SamoMind-Key-Id": "5a1c7e2b-9d3f-4b8a-8c6d-1e2f3a4b5c6d",
-        "X-SamoMind-Timestamp": "1796469426",
-        "Idempotency-Key": "checkin-f78c4598-5b90-463c-9556-c85f695a5560",
-        "X-SamoMind-Signature": "v1=413c9b957def61e543dbffc0cc4da44083e77bdbf01d83034ed3aead701163f2",
+        "X-SamoMind-Timestamp": "1796531517",
+        "Idempotency-Key": "checkin-b3b88ebf-7ebe-4afc-95d3-4bc30cd4ecef",
+        "X-SamoMind-Signature": "v1=111c1df4aa8e7d4ba2c95193bc26aedeca429145c9ab3964a28ef87470419eee",
         "Content-Type": "application/json"
     },
     "body_raw": "{\"source_id\":\"8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f\",\"connector_version\":\"0.4.2\",\"platform_version\":\"7.1.5\",\"capabilities\":{\"orders\":{\"api\":1,\"enabled\":true,\"terms_accepted_version\":\"2026-11\",\"share_items\":true,\"share_tracking\":true,\"tracking\":\"wc_shipment_tracking\",\"hpos\":false,\"woocommerce\":\"11.3.0\",\"mail_dispatch\":\"shutdown\",\"reason\":null,\"history\":false},\"catalog\":{\"api\":1,\"live_check\":true,\"pricing_plugin\":\"tiered_pricing_table\",\"resend_done\":false}},\"catalog_shop\":{\"currency\":\"USD\",\"price_format\":{\"decimals\":2,\"decimal_sep\":\".\",\"thousand_sep\":\",\",\"symbol\":\"$\",\"symbol_pos\":\"left\"},\"tax_display\":\"unknown\",\"search_url_template\":\"https://shop.example/?s={q}&post_type=product\"}}"

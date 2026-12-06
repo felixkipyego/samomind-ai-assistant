@@ -6,9 +6,9 @@
     "headers": {
         "X-SamoMind-API-Version": "1",
         "X-SamoMind-Key-Id": "5a1c7e2b-9d3f-4b8a-8c6d-1e2f3a4b5c6d",
-        "X-SamoMind-Timestamp": "1796469427",
-        "Idempotency-Key": "wp-63ee76a6b2bb8007672aced68e73c235e30df7ac",
-        "X-SamoMind-Signature": "v1=284ef7df1091299e5ffae46d560017d9067a4e546ac32b3322f5bdf2516455f5",
+        "X-SamoMind-Timestamp": "1796531517",
+        "Idempotency-Key": "wp-4b443dfedc4a9740c9d216076d8e5b9e1ce94c3e",
+        "X-SamoMind-Signature": "v1=350e27eb894989383452fbad8c78422a0079d170733ef69278b7b8b611348664",
         "Content-Type": "application/json"
     },
     "body_raw": "{\"source_id\":\"8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f\",\"action\":\"complete\"}"
