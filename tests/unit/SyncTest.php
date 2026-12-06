@@ -142,6 +142,33 @@ class SAMOMIND_Fake_Content extends SAMOMIND_Content {
 	public function get_included_ids( $post_type ) {
 		return $this->get_published_ids( $post_type );
 	}
+
+	/**
+	 * Pages of ids of a type, as the real content class pages them.
+	 */
+	public function get_type_ids( $post_type, $after_id, $limit ) {
+		$ids = array_values(
+			array_filter(
+				$this->get_published_ids( $post_type ),
+				function ( $id ) use ( $after_id ) {
+					return $id > $after_id;
+				}
+			)
+		);
+		sort( $ids );
+		$ids = array_slice( $ids, 0, $limit );
+		return array(
+			'ids'     => $ids,
+			'last'    => empty( $ids ) ? $after_id : end( $ids ),
+			'scanned' => count( $ids ),
+		);
+	}
+
+	public function get_eligible_type_ids( $post_type, $after_id, $limit ) {
+		$page        = $this->get_type_ids( $post_type, $after_id, $limit );
+		$page['ids'] = array_values( array_diff( $page['ids'], $this->ineligible ) );
+		return $page;
+	}
 }
 
 /**
@@ -303,6 +330,7 @@ class SyncTest extends SAMOMIND_TestCase {
 			'scheduler'  => new SAMOMIND_Fake_Scheduler(),
 			'sync'       => $this->sync,
 			'orders'     => new SAMOMIND_Fake_Orders(),
+			'catalog'    => new SAMOMIND_Catalog(),
 		);
 	}
 
@@ -909,17 +937,64 @@ class SyncTest extends SAMOMIND_TestCase {
 
 		$this->sync->on_post_types_updated( array( 'event', 'book' ), array( 'event' ) );
 
-		$items = $this->sync->get_queue()['items'];
-		$this->assertCount( 501, $items );
-		$this->assertArrayNotHasKey( '900', $items );
-		$this->assertSame( 'delete', $items['1']['op'] );
+		// The change is stored as one small job: no post is read and no list is written yet.
+		$this->assertSame( array(), $this->sync->get_queue()['items'] );
+		$this->assertCount( 1, $this->options[ SAMOMIND_Sync::JOBS_OPTION ] );
+		$this->assertTrue( $this->sync->has_work() );
 
 		$this->sync->run();
 
-		$this->assertSame( array( '/documents/delete', '/documents/delete' ), $this->endpoints() );
-		$this->assertCount( 500, $this->client->calls[0]['payload']['external_ids'] );
-		$this->assertSame( array( '501' ), $this->client->calls[1]['payload']['external_ids'] );
+		$sent = array();
+		foreach ( $this->client->calls as $call ) {
+			$this->assertSame( '/documents/delete', $call['endpoint'] );
+			$sent = array_merge( $sent, $call['payload']['external_ids'] );
+		}
+		$this->assertCount( 501, $sent );
+		$this->assertNotContains( '900', $sent );
+		$this->assertContains( '1', $sent );
+		$this->assertContains( '501', $sent );
 		$this->assertSame( 0, $this->sync->get_progress()['pending'] );
+		$this->assertFalse( $this->sync->has_type_jobs() );
+	}
+
+	public function test_a_type_change_is_queued_a_page_at_a_time() {
+		$this->content->published_by_type = array( 'book' => range( 1, 3000 ) );
+		$this->client->responses          = array();
+
+		$this->sync->on_post_types_updated( array( 'book' ), array() );
+
+		$longest = 0;
+		$sent    = 0;
+		for ( $guard = 0; $guard < 100 && $this->sync->has_work(); $guard++ ) {
+			$request = $this->sync->next_request();
+			$longest = max( $longest, count( $this->sync->get_queue()['items'] ) );
+			if ( null === $request ) {
+				break;
+			}
+			$sent += count( $request['payload']['external_ids'] );
+			// What the API answering would do: take the sent items off the queue.
+			$queue = $this->sync->get_queue();
+			foreach ( $request['events'] as $external_id => $event ) {
+				unset( $queue['items'][ $external_id ] );
+			}
+			$this->options[ SAMOMIND_Sync::QUEUE_OPTION ] = $queue;
+		}
+
+		$this->assertSame( 3000, $sent );
+		// The queue option is never longer than one page plus what a delete request takes (500).
+		$this->assertLessThanOrEqual( 2 * SAMOMIND_Sync::FEED_CHUNK, $longest );
+	}
+
+	public function test_reticking_a_type_does_not_queue_hidden_or_excluded_items() {
+		$this->content->published_by_type = array( 'book' => range( 1, 10 ) );
+		$this->content->ineligible        = array( 3, 4 );
+
+		$this->sync->on_post_types_updated( array(), array( 'book' ) );
+		$this->sync->next_request();
+
+		$ids = array_map( 'intval', array_keys( $this->sync->get_queue()['items'] ) );
+		sort( $ids );
+		$this->assertSame( array( 1, 2, 5, 6, 7, 8, 9, 10 ), $ids );
 	}
 
 	private function existing_site() {
@@ -947,6 +1022,7 @@ class SyncTest extends SAMOMIND_TestCase {
 		$this->existing_site();
 
 		$this->sync->on_post_types_added( 'samomind_post_types', array( 'post', 'page' ) );
+		$this->sync->next_request();
 
 		$items = $this->sync->get_queue()['items'];
 		$this->assertCount( 50, $items );
@@ -967,6 +1043,7 @@ class SyncTest extends SAMOMIND_TestCase {
 		$this->sync->run();
 		// Tick again: pushes for the same items go out at once, without a reconcile.
 		$this->sync->on_post_types_updated( array(), array( 'book' ) );
+		$this->sync->next_request();
 		$this->assertSame( 'push', $this->sync->get_queue()['items']['1']['op'] );
 		$this->sync->run();
 

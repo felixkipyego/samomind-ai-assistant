@@ -77,6 +77,14 @@ and `regular_price_display` (a simple or external product on sale). The API refu
 body for one value that breaks a rule, so each is checked and sent as null
 when it does. After the update to 0.4.1 every product is sent once more.
 
+From 0.4.2, once the Samomind service advertises it, each product also
+carries a `catalog` part (price, sale price, brand, GTIN, image, variants,
+quantity rules and price breaks of two quantity pricing plugins) and the
+shop sends `catalog_shop` (currency, price display, search address). The
+service can ask the shop for a live price at
+`POST /wp-json/samomind/v1/catalog/live`. See docs/CATALOG_CONTRACT.md.
+Prices are always built as a logged-out visitor sees them.
+
 **Samomind > Settings > What is synced** lists these post types. Posts,
 pages and (with WooCommerce) products are ticked on a new install; the rest
 start unticked. Sites that updated from 0.3.2 or earlier keep the types they

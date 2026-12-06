@@ -41,3 +41,4 @@ foreach ( wc_get_orders( array( 'limit' => -1, 'return' => 'objects' ) ) as $sam
 }
 
 require_once __DIR__ . '/class-samomind-integration-testcase.php';
+require_once __DIR__ . '/class-samomind-catalog-testcase.php';

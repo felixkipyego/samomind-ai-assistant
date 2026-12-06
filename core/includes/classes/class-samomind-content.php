@@ -190,7 +190,8 @@ class SAMOMIND_Content {
 	 *
 	 * @since   0.1.0
 	 * @param   array $data          Keys id, post_type, status, password, and
-	 *                               for products product.catalog_visibility.
+	 *                               for products product.catalog_visibility and
+	 *                               product.hidden_out_of_stock.
 	 * @param   array $post_types    Post types that are sent.
 	 * @param   array $excluded_ids  Post ids that are never sent.
 	 * @return  bool
@@ -209,6 +210,10 @@ class SAMOMIND_Content {
 			return false;
 		}
 		if ( 'product' === $data['post_type'] && isset( $data['product']['catalog_visibility'] ) && 'hidden' === $data['product']['catalog_visibility'] ) {
+			return false;
+		}
+		// The shop hides out of stock products from its catalog (woocommerce_hide_out_of_stock_items), so they are not sent either.
+		if ( 'product' === $data['post_type'] && ! empty( $data['product']['hidden_out_of_stock'] ) ) {
 			return false;
 		}
 		return true;
@@ -232,7 +237,10 @@ class SAMOMIND_Content {
 			'password'  => $post->post_password,
 		);
 		if ( 'product' === $post->post_type ) {
-			$data['product'] = array( 'catalog_visibility' => $this->product_visibilities( array( $post->ID ) )[ (int) $post->ID ] );
+			$data['product'] = array(
+				'catalog_visibility'  => $this->product_visibilities( array( $post->ID ) )[ (int) $post->ID ],
+				'hidden_out_of_stock' => in_array( (int) $post->ID, $this->out_of_stock_hidden_ids( array( $post->ID ) ), true ),
+			);
 		}
 		return self::is_eligible_data( $data, $this->get_post_types(), $this->get_excluded_ids() );
 	}
@@ -262,6 +270,28 @@ class SAMOMIND_Content {
 			return null;
 		}
 
+		// A product is always described as a logged-out visitor sees it, whatever
+		// request the push runs in: no role price in the text, the price fields
+		// or the catalog part.
+		if ( 'product' === $post->post_type && function_exists( 'wc_get_base_location' ) ) {
+			return SAMOMIND_Catalog::as_guest(
+				function () use ( $post, $max_text_chars ) {
+					return $this->build_post_document( $post, $max_text_chars );
+				}
+			);
+		}
+		return $this->build_post_document( $post, $max_text_chars );
+	}
+
+	/**
+	 * Build the document of an eligible post in the current context.
+	 *
+	 * @since   0.4.2
+	 * @param   WP_Post $post            Post.
+	 * @param   int     $max_text_chars  The API's text limit.
+	 * @return  array
+	 */
+	private function build_post_document( $post, $max_text_chars ) {
 		$data     = $this->collect( $post );
 		$document = self::build_document( $data, $max_text_chars );
 
@@ -276,6 +306,14 @@ class SAMOMIND_Content {
 		 */
 		$text             = (string) apply_filters( 'SAMOMIND/content/text', $document['text'], $post, $data );
 		$document['text'] = self::truncate( $text, (int) $max_text_chars );
+
+		// The catalog part, only after Samomind advertised it (docs/CATALOG_CONTRACT.md A4).
+		if ( 'product' === $post->post_type && SAMOMIND()->catalog->is_active() ) {
+			$catalog = SAMOMIND_Catalog_Product::build( wc_get_product( $post->ID ) );
+			if ( null !== $catalog ) {
+				$document['catalog'] = $catalog;
+			}
+		}
 
 		SAMOMIND()->builders->note_quality(
 			$post->ID,
@@ -766,6 +804,33 @@ class SAMOMIND_Content {
 	}
 
 	/**
+	 * Which of the given products the shop hides because they are out of
+	 * stock: none unless woocommerce_hide_out_of_stock_items is on. Read as
+	 * plain columns, like product_visibilities().
+	 *
+	 * @since   0.4.2
+	 * @param   int[] $ids  Product ids.
+	 * @return  int[]  The ids that are hidden for being out of stock.
+	 */
+	public function out_of_stock_hidden_ids( array $ids ) {
+		global $wpdb;
+
+		$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+		if ( empty( $ids ) || 'yes' !== get_option( 'woocommerce_hide_out_of_stock_items', 'no' ) ) {
+			return array();
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- one batch of ids; the placeholders are generated here.
+		$found = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_stock_status' AND meta_value = 'outofstock' AND post_id IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')',
+				$ids
+			)
+		);
+		return array_map( 'intval', $found );
+	}
+
+	/**
 	 * Whether WooCommerce is active.
 	 *
 	 * @since   0.1.0
@@ -881,6 +946,97 @@ class SAMOMIND_Content {
 	}
 
 	/**
+	 * One page of the ids of every published post of a type, after an id, in
+	 * id order, eligible or not (a type that was unticked is removed whole).
+	 *
+	 * @since   0.4.2
+	 * @param   string $post_type  Post type name.
+	 * @param   int    $after_id   Exclusive lower bound.
+	 * @param   int    $limit      Rows.
+	 * @return  array  ids (int[]), last (int), scanned (int).
+	 */
+	public function get_type_ids( $post_type, $after_id, $limit ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- id-range paging over posts, which WP_Query cannot express; ids only.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish' AND ID > %d ORDER BY ID ASC LIMIT %d",
+				$post_type,
+				(int) $after_id,
+				(int) $limit
+			)
+		);
+		$ids = array_map( 'intval', $ids );
+		return array(
+			'ids'     => $ids,
+			'last'    => empty( $ids ) ? (int) $after_id : end( $ids ),
+			'scanned' => count( $ids ),
+		);
+	}
+
+	/**
+	 * One page of the ids of a type that are eligible now, after an id, in id
+	 * order: published, unprotected, not excluded, and for products not
+	 * hidden. The same rules as a push, so a type that was ticked again does
+	 * not queue what would be deleted at once.
+	 *
+	 * @since   0.4.2
+	 * @param   string $post_type  Post type name.
+	 * @param   int    $after_id   Exclusive lower bound.
+	 * @param   int    $limit      Rows.
+	 * @return  array  ids (eligible int[]), last (int), scanned (int, rows read).
+	 */
+	public function get_eligible_type_ids( $post_type, $after_id, $limit ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- id-range paging over posts, which WP_Query cannot express; a read of columns, not posts.
+		$rows = (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT ID, post_type, post_status, post_password FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish' AND post_password = '' AND ID > %d ORDER BY ID ASC LIMIT %d",
+				$post_type,
+				(int) $after_id,
+				(int) $limit
+			),
+			ARRAY_A
+		);
+
+		$ids = array();
+		foreach ( $rows as $row ) {
+			$ids[] = (int) $row['ID'];
+		}
+		$visibility = 'product' === $post_type ? $this->product_visibilities( $ids ) : array();
+		$sold_out   = 'product' === $post_type ? $this->out_of_stock_hidden_ids( $ids ) : array();
+		$types      = $this->get_post_types();
+		$excluded   = $this->get_excluded_ids();
+
+		$eligible = array();
+		foreach ( $rows as $row ) {
+			$id   = (int) $row['ID'];
+			$data = array(
+				'id'        => $id,
+				'post_type' => $row['post_type'],
+				'status'    => $row['post_status'],
+				'password'  => $row['post_password'],
+			);
+			if ( 'product' === $post_type ) {
+				$data['product'] = array(
+					'catalog_visibility'  => $visibility[ $id ],
+					'hidden_out_of_stock' => in_array( $id, $sold_out, true ),
+				);
+			}
+			if ( self::is_eligible_data( $data, $types, $excluded ) ) {
+				$eligible[] = $id;
+			}
+		}
+		return array(
+			'ids'     => $eligible,
+			'last'    => empty( $ids ) ? (int) $after_id : end( $ids ),
+			'scanned' => count( $ids ),
+		);
+	}
+
+	/**
 	 * The tracked post types, narrowed to the given ones when any are given.
 	 *
 	 * @since   0.4.1
@@ -985,6 +1141,7 @@ class SAMOMIND_Content {
 				}
 			}
 			$visibility = $this->product_visibilities( $product_ids );
+			$sold_out   = $this->out_of_stock_hidden_ids( $product_ids );
 
 			foreach ( $rows as $row ) {
 				$id   = (int) $row['ID'];
@@ -995,7 +1152,10 @@ class SAMOMIND_Content {
 					'password'  => $row['post_password'],
 				);
 				if ( 'product' === $row['post_type'] ) {
-					$data['product'] = array( 'catalog_visibility' => $visibility[ $id ] );
+					$data['product'] = array(
+						'catalog_visibility'  => $visibility[ $id ],
+						'hidden_out_of_stock' => in_array( $id, $sold_out, true ),
+					);
 				}
 				if ( self::is_eligible_data( $data, $types, $excluded ) ) {
 					$entries[ (string) $id ] = self::rfc3339( self::modified_from( $row['post_modified_gmt'], $row['post_date_gmt'] ) );

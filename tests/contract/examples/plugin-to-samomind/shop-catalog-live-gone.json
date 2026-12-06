@@ -1,0 +1,10 @@
+{
+    "message": "shop-catalog-live-gone",
+    "direction": "shop to Samomind",
+    "model": "catalog live check",
+    "status": 200,
+    "nonce": "UdWo32R6CDTrHY3XNcvEdb",
+    "secret": "smik_ContractFixtureIngestSecret000000000000",
+    "signature": "v1=a54614c1f41abfea1bae72213f62f40925e5ba5119411b7f7d8e59d622d25d74",
+    "body_raw": "{\"items\":[{\"id\":\"999999\",\"found\":false,\"visible\":false}],\"server_time\":1796531517}"
+}

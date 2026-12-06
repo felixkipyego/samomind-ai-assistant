@@ -1,0 +1,15 @@
+{
+    "message": "plugin-catalog-sync-ingest-reconcile",
+    "direction": "plugin to Samomind",
+    "path": "/api/v1/ingest/reconcile",
+    "secret": "smik_ContractFixtureIngestSecret000000000000",
+    "headers": {
+        "X-SamoMind-API-Version": "1",
+        "X-SamoMind-Key-Id": "5a1c7e2b-9d3f-4b8a-8c6d-1e2f3a4b5c6d",
+        "X-SamoMind-Timestamp": "1796531517",
+        "Idempotency-Key": "wp-2f29e715a42b8054e2c8253c61aac7c1d5085eec",
+        "X-SamoMind-Signature": "v1=e4ecd8870d19b31da8b8bc969d6f427c2196dbfed0f1c834cd9808a728bf4dd8",
+        "Content-Type": "application/json"
+    },
+    "body_raw": "{\"source_id\":\"8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f\",\"range_start\":null,\"range_end\":null,\"entries\":[{\"external_id\":\"1\",\"modified_at\":\"2026-12-06T04:31:25+00:00\"},{\"external_id\":\"17\",\"modified_at\":\"2026-12-06T04:31:57+00:00\"},{\"external_id\":\"2\",\"modified_at\":\"2026-12-06T04:31:25+00:00\"},{\"external_id\":\"20\",\"modified_at\":\"2026-12-06T04:31:57+00:00\"},{\"external_id\":\"21\",\"modified_at\":\"2026-12-06T04:31:57+00:00\"},{\"external_id\":\"22\",\"modified_at\":\"2026-12-06T04:31:57+00:00\"},{\"external_id\":\"5\",\"modified_at\":\"2026-12-06T04:31:33+00:00\"},{\"external_id\":\"6\",\"modified_at\":\"2026-12-06T04:31:33+00:00\"},{\"external_id\":\"7\",\"modified_at\":\"2026-12-06T04:31:33+00:00\"},{\"external_id\":\"8\",\"modified_at\":\"2026-12-06T04:31:33+00:00\"}]}"
+}

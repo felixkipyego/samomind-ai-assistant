@@ -34,9 +34,17 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 	 */
 	private $sent = array();
 
+	/**
+	 * Whether the scripted Samomind advertises the catalog in its connect and check-in answers.
+	 *
+	 * @var bool
+	 */
+	private $advertises = false;
+
 	protected function setUp(): void {
 		parent::setUp();
-		$this->sent = array();
+		$this->sent       = array();
+		$this->advertises = false;
 		add_filter( 'pre_http_request', array( $this, 'fake_samomind' ), 20, 3 );
 		add_filter( 'woocommerce_order_number', array( $this, 'sequential_number' ), 10, 2 );
 		add_filter( 'image_downsize', array( $this, 'image_for' ), 10, 2 );
@@ -424,6 +432,9 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 					),
 					'sync'                     => array( 'state' => 'none', 'cursor' => null ),
 				);
+				if ( $this->advertises ) {
+					$answer['catalog'] = array( 'api' => array( '1' ), 'resend' => false );
+				}
 				break;
 			case '/api/v1/ingest/checkin':
 				$answer = array(
@@ -431,6 +442,9 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 					'checkin_interval_seconds' => 86400,
 					'supported_api_versions'   => array( '1' ),
 				);
+				if ( $this->advertises ) {
+					$answer['catalog'] = array( 'api' => array( '1' ), 'resend' => false );
+				}
 				break;
 			case '/api/v1/ingest/documents':
 				$results = array();
@@ -494,6 +508,191 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 		}
 		$this->sent = array();
 		return $names;
+	}
+
+	/**
+	 * Run a signed live-check request through the real handler and the real
+	 * signing filter, and keep what the shop would send back.
+	 *
+	 * @param string $name   File name of the example.
+	 * @param array  $body   Request body.
+	 * @param array  $override Overrides for live_signed().
+	 * @return array status, body (decoded)
+	 */
+	private function catalog_answer( $name, array $body, array $override = array() ) {
+		$nonce   = substr( strtr( base64_encode( hash( 'sha256', $name, true ) ), '+/', '-_' ), 0, 22 );
+		$request = $this->live_signed( $body, array_merge( array( 'nonce' => $nonce ), $override ) );
+
+		$rest     = new SAMOMIND_Catalog_Rest();
+		$response = $rest->handle( $request );
+		$server   = new class() {
+			public $headers = array();
+			public function send_header( $key, $value ) {
+				$this->headers[ $key ] = $value;
+			}
+		};
+		ob_start();
+		$served = $rest->serve_signed( false, $response, $request, $server );
+		$raw    = ob_get_clean();
+		if ( ! $served ) {
+			$raw = (string) wp_json_encode( $response->get_data() );
+		}
+		self::$examples[ $name ] = array(
+			'message'   => $name,
+			'direction' => 'shop to Samomind',
+			'model'     => 'catalog live check',
+			'status'    => $response->get_status(),
+			'nonce'     => $nonce,
+			'secret'    => self::INGEST,
+			'signature' => isset( $server->headers['X-SamoMind-Catalog-Signature'] ) ? $server->headers['X-SamoMind-Catalog-Signature'] : null,
+			'body_raw'  => $raw,
+		);
+		return array( $response->get_status(), json_decode( $raw, true ) );
+	}
+
+	public function test_every_catalog_message_the_plugin_sends_and_answers() {
+		$https = function () {
+			return 'https://shop.example';
+		};
+		add_filter( 'pre_option_home', $https );
+		add_filter( 'pre_option_siteurl', $https );
+		add_filter( 'SAMOMIND/sync/debounce_seconds', '__return_zero' );
+		$with_products = function ( $types ) {
+			return array_merge( (array) $types, array( 'page', 'post', 'product' ) );
+		};
+		add_filter( 'SAMOMIND/content/post_types', $with_products );
+		update_option( 'samomind_api_base_url', 'https://api.samomind.com', false );
+		update_option( SAMOMIND_Orders_Settings::OPT_IN, '1', false );
+		SAMOMIND_Catalog_Tiers::$installed_override = array( 'tiered_pricing_table' => '8.4.11' );
+
+		// A clean shop: an interrupted run may have left products behind (their SKUs must be free).
+		foreach ( get_posts( array( 'post_type' => array( 'product', 'product_variation' ), 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' ) ) as $left_over ) {
+			wp_delete_post( $left_over, true );
+		}
+
+		// The shop of the contract: the Deye 5 kW example with its quantity prices, a sale, a group, a product with no price, an external one.
+		$ensure = function ( $name, $parent = 0 ) {
+			$found = term_exists( $name, 'product_cat' );
+			if ( $found ) {
+				wp_delete_term( (int) $found['term_id'], 'product_cat' );
+			}
+			$made = wp_insert_term( $name, 'product_cat', array( 'parent' => $parent ) );
+			return array( 'term_id' => (int) $made['term_id'] );
+		};
+		$cat    = $ensure( 'Inverters' );
+		$child  = $ensure( 'Single phase', $cat['term_id'] );
+		$deye   = new WC_Product_Variable();
+		$deye->set_name( 'Deye 5 kW inverter' );
+		$deye->set_status( 'publish' );
+		$deye->set_sku( 'SUN-5K-SG04LP1' );
+		$attribute = new WC_Product_Attribute();
+		$attribute->set_name( 'Power' );
+		$attribute->set_options( array( '5 kW', '8 kW' ) );
+		$attribute->set_visible( true );
+		$attribute->set_variation( true );
+		$deye->set_attributes( array( $attribute ) );
+		$deye->set_menu_order( 12 );
+		$deye_id = $deye->save();
+		foreach ( array( '5 kW' => '10000', '8 kW' => '14000' ) as $value => $price ) {
+			$variation = new WC_Product_Variation();
+			$variation->set_parent_id( $deye_id );
+			$variation->set_attributes( array( 'power' => $value ) );
+			$variation->set_regular_price( $price );
+			$variation->set_sku( 'SUN-' . substr( $value, 0, 1 ) . 'K' );
+			$variation->set_status( 'publish' );
+			$variation->save();
+		}
+		WC_Product_Variable::sync( $deye_id );
+		wp_set_object_terms( $deye_id, array( $child['term_id'] ), 'product_cat' );
+		wp_set_object_terms( $deye_id, array( 'hybrid' ), 'product_tag' );
+		update_post_meta( $deye_id, '_fixed_price_rules', array( 101 => '9500', 501 => '8000' ) );
+		update_post_meta( $deye_id, '_tiered_price_rules_type', 'fixed' );
+
+		$kettle = new WC_Product_Simple();
+		$kettle->set_name( 'Red kettle' );
+		$kettle->set_regular_price( '110' );
+		$kettle->set_sale_price( '89' );
+		$kettle->set_status( 'publish' );
+		$kettle->set_sold_individually( true );
+		$kettle->save();
+		$ask = new WC_Product_Simple();
+		$ask->set_name( 'Ask us' );
+		$ask->set_status( 'publish' );
+		$ask->save();
+		$set = new WC_Product_Grouped();
+		$set->set_name( 'Starter set' );
+		$set->set_status( 'publish' );
+		$set->set_children( array( $kettle->get_id() ) );
+		$set->save();
+
+		// Connect, with nothing advertised yet: the request holds only what 0.4.1 sends.
+		$this->assertIsArray( SAMOMIND()->plugin_connect->connect( self::CODE ) );
+		$this->keep_sent( 'plugin-catalog-before' );
+		$this->assertArrayNotHasKey( 'catalog_shop', json_decode( self::$examples['plugin-catalog-before-ingest-connect']['body_raw'], true ) );
+		unset( self::$examples['plugin-catalog-before-plugin-connect'], self::$examples['plugin-catalog-before-ingest-connect'] );
+		$this->sent = array();
+
+		// Samomind advertises the catalog in a check-in answer. The next requests carry it.
+		$this->advertises = true;
+		SAMOMIND()->catalog->read_advertisement( array( 'catalog' => array( 'api' => array( '1' ), 'resend' => false ) ) );
+		$this->assertIsArray( SAMOMIND()->connection->connect() );
+		$this->keep_sent( 'plugin-catalog-reconnect' );
+		$this->assertIsArray( SAMOMIND()->connection->checkin( true ) );
+		$this->keep_sent( 'plugin-catalog' );
+		SAMOMIND()->sync->start_full_sync();
+		for ( $i = 0; $i < 30 && SAMOMIND()->sync->has_work(); $i++ ) {
+			SAMOMIND()->sync->run();
+		}
+		$this->keep_sent( 'plugin-catalog-sync' );
+
+		$by_title = array();
+		foreach ( self::$examples as $name => $example ) {
+			if ( 0 === strpos( $name, 'plugin-catalog-sync-ingest-documents' ) ) {
+				$body = json_decode( $example['body_raw'], true );
+				$this->assertArrayHasKey( 'catalog_shop', $body );
+				foreach ( $body['documents'] as $document ) {
+					$by_title[ $document['title'] ] = $document;
+				}
+			}
+		}
+		$deye_part = $by_title['Deye 5 kW inverter']['catalog'];
+		$this->assertSame( array( 'method' => 'whole_order', 'bands' => array( array( 'from' => 1, 'to' => 100, 'unit_price' => '10000.00' ), array( 'from' => 101, 'to' => 500, 'unit_price' => '9500.00' ), array( 'from' => 501, 'to' => null, 'unit_price' => '8000.00' ) ) ), $deye_part['breaks'] );
+		$this->assertSame( 'tiered_pricing_table', $deye_part['pricing_plugin'] );
+		$this->assertSame( '89.00', $by_title['Red kettle']['catalog']['sale_price'] );
+		$this->assertSame( 1, $by_title['Red kettle']['catalog']['qty_rules']['max'] );
+		$this->assertTrue( $by_title['Ask us']['catalog']['price_on_request'] );
+		$this->assertSame( 'grouped', $by_title['Starter set']['catalog']['type'] );
+		$checkin = json_decode( self::$examples['plugin-catalog-ingest-checkin']['body_raw'], true );
+		$this->assertSame( array( 'orders', 'catalog' ), array_keys( $checkin['capabilities'] ) );
+		$this->assertArrayHasKey( 'catalog_shop', $checkin );
+
+		// The live check: an answer, a gone product, a refused signature.
+		list( $status, $body ) = $this->catalog_answer( 'shop-catalog-live', array( 'request_id' => wp_generate_uuid4(), 'ids' => array( (string) $deye_id, (string) $kettle->get_id() ) ) );
+		$this->assertSame( 200, $status );
+		$this->assertSame( 'whole_order', $body['items'][0]['breaks']['method'] );
+		list( $status, $body ) = $this->catalog_answer( 'shop-catalog-live-gone', array( 'request_id' => wp_generate_uuid4(), 'ids' => array( '999999' ) ) );
+		$this->assertSame( array( 'id' => '999999', 'found' => false, 'visible' => false ), $body['items'][0] );
+		list( $status, $body ) = $this->catalog_answer( 'shop-catalog-live-invalid-signature', array( 'request_id' => wp_generate_uuid4(), 'ids' => array() ), array( 'signature' => 'v1=' . str_repeat( '0', 64 ) ) );
+		$this->assertSame( 401, $status );
+		$this->assertNull( self::$examples['shop-catalog-live-invalid-signature']['signature'] );
+
+		// What Samomind sends: a signed request, for the plugin's own handler to check (tests/contract/make_requests.py builds the same one).
+		$request = $this->live_signed( array( 'request_id' => '6d3b1f6e-0c3a-4f4e-9d2b-7a1f5e9c8b21', 'ids' => array( '1234', '1235' ) ), array( 'nonce' => 'AAAAAAAAAAAAAAAAAAAAAA', 'timestamp' => time() ) );
+		$this->assertSame( 200, ( new SAMOMIND_Catalog_Rest() )->handle( $request )->get_status() );
+
+		$this->assertTrue( SAMOMIND()->connection->disconnect( 'admin' ) );
+		$this->sent = array();
+		foreach ( array( $kettle, $ask, $set, $deye ) as $product ) {
+			$product->delete( true );
+		}
+		wp_delete_term( $child['term_id'], 'product_cat' );
+		wp_delete_term( $cat['term_id'], 'product_cat' );
+		SAMOMIND_Catalog_Tiers::$installed_override = null;
+		remove_filter( 'pre_option_home', $https );
+		remove_filter( 'pre_option_siteurl', $https );
+		remove_filter( 'SAMOMIND/sync/debounce_seconds', '__return_zero' );
+		remove_filter( 'SAMOMIND/content/post_types', $with_products );
+		delete_option( SAMOMIND_Catalog::OPTION );
 	}
 
 	public function test_every_request_the_plugin_sends() {
@@ -632,11 +831,77 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 		$this->assertTrue( SAMOMIND()->connection->disconnect( 'admin' ) );
 		$this->keep_sent( 'plugin-disconnect' );
 
+		$this->assert_same_as_the_recorded_requests();
+
 		foreach ( array( $mug, $sale, $range, $plain ) as $product ) {
 			$product->delete( true );
 		}
 		remove_filter( 'SAMOMIND/content/post_types', $with_products );
 		remove_filter( 'SAMOMIND/sync/debounce_seconds', '__return_zero' );
 		$this->assertNotEmpty( self::$examples );
+	}
+
+	/**
+	 * The keys of a value, all the way down: what a request is made of, whatever its values.
+	 */
+	private static function shape( $value ) {
+		if ( ! is_array( $value ) ) {
+			return gettype( $value );
+		}
+		$shape = array();
+		foreach ( $value as $key => $item ) {
+			if ( is_int( $key ) ) {
+				$shape['[]'][] = self::shape( $item );
+				continue;
+			}
+			$shape[ $key ] = self::shape( $item );
+		}
+		if ( isset( $shape['[]'] ) ) {
+			$shape['[]'] = array_values( array_unique( $shape['[]'], SORT_REGULAR ) );
+		}
+		return $shape;
+	}
+
+	/**
+	 * Nothing is advertised in this scenario, so every request must be what the recorded
+	 * examples hold (they were recorded by 0.4.1): the same body, apart from the versions;
+	 * for batches of documents, which hold post ids and times, the same keys.
+	 */
+	private function assert_same_as_the_recorded_requests() {
+		$dir      = dirname( __DIR__ ) . '/contract/examples/plugin-to-samomind';
+		$compared = 0;
+		foreach ( self::$examples as $name => $example ) {
+			$file = $dir . '/' . $name . '.json';
+			if ( 0 !== strpos( $name, 'plugin-' ) || false !== strpos( $name, 'catalog' ) || ! file_exists( $file ) ) {
+				continue;
+			}
+			$recorded = json_decode( (string) file_get_contents( $file ), true );
+			$now      = json_decode( $example['body_raw'], true );
+			$then     = json_decode( $recorded['body_raw'], true );
+			if ( false !== strpos( $name, 'ingest-documents' ) || false !== strpos( $name, 'ingest-reconcile' ) ) {
+				$this->assertSame( self::shape( $then ), self::shape( $now ), $name );
+			} else {
+				foreach ( array( 'connector_version', 'plugin_version', 'platform_version', 'wp_version' ) as $volatile ) {
+					unset( $now[ $volatile ], $then[ $volatile ] );
+				}
+				// The order tables mode and the WooCommerce version belong to the shop the test runs on.
+				array_walk_recursive(
+					$now,
+					function ( &$value, $key ) {
+						$value = in_array( $key, array( 'hpos', 'woocommerce' ), true ) ? null : $value;
+					}
+				);
+				array_walk_recursive(
+					$then,
+					function ( &$value, $key ) {
+						$value = in_array( $key, array( 'hpos', 'woocommerce' ), true ) ? null : $value;
+					}
+				);
+				$this->assertSame( $then, $now, $name );
+			}
+			$this->assertSame( array_keys( $recorded['headers'] ), array_keys( $example['headers'] ), $name );
+			++$compared;
+		}
+		$this->assertGreaterThanOrEqual( 8, $compared );
 	}
 }

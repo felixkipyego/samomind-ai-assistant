@@ -58,6 +58,9 @@ $samomind_options = array(
 	'samomind_orders_reported',
 	'samomind_orders_proof_seconds',
 	'samomind_cards_sent',
+	'samomind_catalog',
+	'samomind_catalog_withdrawn',
+	'samomind_type_jobs',
 );
 
 foreach ( $samomind_options as $samomind_option ) {

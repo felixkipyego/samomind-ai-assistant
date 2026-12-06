@@ -4,7 +4,7 @@ Tags: ai chatbot, chatbot, woocommerce, order tracking, customer support
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.1
+Stable tag: 0.4.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,9 +59,14 @@ Nothing is sent when the plugin is installed or activated. Requests start only a
 * Sync (`/sync` and `/documents`): when a sync starts and finishes, and in batches in between, for each published, public, not password-protected item of the post types ticked in Settings: its post id, address, title, text (the content as plain text, the excerpt and, for products, the short description), type (post, page, product or custom), last modified time and the names of its public categories and tags. Products add price and stock status, and for the product cards in the chat the address of the main product image (thumbnail size) and the price as the shop shows it, plus the regular price of a simple or external product on sale. When: on Connect, on "Sync now" and `wp samomind sync`. Returns, per item, whether it was accepted, unchanged or refused.
 * Changes (`/documents` and `/documents/delete`): when an item is published, edited, unpublished, trashed or deleted, or when a post type is ticked or unticked. The first sends that item as above; the second sends only post ids. Sent about 30 seconds after the last save.
 * Reconcile (`/reconcile`): the post id and last modified time of every included item, in pages, with the id range. When: daily after the check-in, "Reconcile now", `wp samomind reconcile`. Returns the ids Samomind lacks, holds out of date or has removed, which the plugin then sends or ignores.
+* Product details (`/documents`, `/sync`, `/connect` and `/checkin`): only after the Samomind service says it accepts them, the product items above carry more public product data: the price and sale price as a visitor sees them, currency, whether prices show with or without tax, brand, barcode (GTIN), category and tag names, the main image address, variants with their prices and options, minimum, maximum (only where a rule sets one) and step quantities, and the quantity price breaks of the plugins "Tiered Pricing Table for WooCommerce" and "WPC Price by Quantity" when they are active. The shop's search address is sent too. Never sent: stock counts, wholesale or role prices, customer data.
 * Disconnect (`/disconnect`): the connection id and the reason, "admin" or "uninstall". When: an administrator clicks Disconnect, or the plugin is deleted while connected. Deactivating sends nothing.
 
 Never sent: drafts, scheduled, private or password-protected content, users, comments, form entries, orders, carts, customers, media files, the WordPress admin's data, or the list of other plugins.
+
+**1b. Your shop, called by Samomind**
+
+Once the Samomind service switches on the live price check, it calls your shop at `POST /wp-json/samomind/v1/catalog/live` with up to 10 product ids, when a customer asks about a product. Your shop answers with the public product data (price, sale price, availability, variants), signed so Samomind can check it. The request is signed with a key made from your ingest secret, is rejected when older than two minutes or repeated, and the answer holds no customer data and no stock counts.
 
 **2. The Samomind chat widget, from your visitors' browsers**
 
@@ -108,6 +113,10 @@ The full guide is at https://samomind.com/help/wordpress-plugin/.
 
 Yes. The plugin is free, but it sends your content to your Samomind knowledge base, so you need a Samomind account and a connection code from the dashboard (Channels > Website: WordPress). Create an account at https://app.samomind.com. It starts with a 7-day free trial, and plans are on https://samomind.com/pricing/. Your Samomind plan sets how many pages the knowledge base holds; when the limit is reached the sync stops with `plan_page_cap` on Samomind > Status. Upgrade the plan or remove pages in the dashboard, then click "Sync now".
 
+= Does it work with a multi-currency plugin? =
+
+The product data is sent in the shop's base currency only. Prices a currency switcher shows to a visitor are not sent. Product data and the live price check also need the shop address to start with https.
+
 = What exactly is sent to Samomind? =
 
 Only published, public content that is not password-protected, and only the post types ticked under Samomind > Settings > What is synced. Drafts, private content, users, comments, orders and customers are never part of the content sync. See "What is sent" above for the full list; order status is described under External services. Samomind > Status shows the last 200 requests (time, endpoint, HTTP status and error code); request bodies and credentials are never logged.
@@ -146,6 +155,13 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 6. Order status in the chat: the opt-in, the order-data terms, the orders key and what the assistant may say.
 
 == Changelog ==
+
+= 0.4.2 =
+* New: richer product data for the Samomind assistant, once the Samomind service switches it on. Each product is sent with its price, sale price, brand, barcode (GTIN), image, variants and options, minimum and step quantities, and the quantity price breaks of the plugins "Tiered Pricing Table for WooCommerce" and "WPC Price by Quantity". The shop's currency, price display (with or without tax) and search address are sent too. No stock counts are sent. Nothing changes until the service switches it on, and after that every product is sent once more.
+* New: live price check. When a customer asks about a product, Samomind can ask your shop for its current price and availability, so answers are up to date. It uses a signed request to your shop and returns public product data only.
+* Fixed: product prices are always sent as a visitor sees them. Before, a change saved by a logged-in user could send that user's role price.
+* Fixed: ticking or unticking the product type with thousands of products no longer loads them all at once. Hidden products and products hidden because they are out of stock (when your shop hides them) are no longer sent when a type is ticked again.
+* Changed: products that WooCommerce hides when they are out of stock are removed from Samomind while they are sold out, and sent again when they are back in stock.
 
 = 0.4.1 =
 * New: product cards. Chat answers about your products can show a card with the photo and the price. After the update the plugin sends every product once more so the cards have their image and price.
@@ -197,6 +213,9 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 * First release: connect, full sync, event-driven updates and deletes, daily check-in and reconcile, request log, widget embed, WP-CLI commands.
 
 == Upgrade Notice ==
+
+= 0.4.2 =
+Prepares richer product data and a live price check for the Samomind service. Prices are now always sent as a visitor sees them. Update the Samomind service first if you run your own.
 
 = 0.4.1 =
 Adds product cards and order history in the chat. To let customers see all their orders, accept the updated order terms on the settings page. The dashboard's Install menu is now called Channels.

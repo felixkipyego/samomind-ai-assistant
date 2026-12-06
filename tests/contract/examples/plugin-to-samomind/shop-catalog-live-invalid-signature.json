@@ -1,0 +1,10 @@
+{
+    "message": "shop-catalog-live-invalid-signature",
+    "direction": "shop to Samomind",
+    "model": "catalog live check",
+    "status": 401,
+    "nonce": "uHHxn5wMBzHLBn3QfMwYg_",
+    "secret": "smik_ContractFixtureIngestSecret000000000000",
+    "signature": null,
+    "body_raw": "{\"code\":\"invalid_signature\",\"server_time\":1796531517}"
+}
