@@ -75,3 +75,18 @@ in a way that is not meant, the git diff shows it.
   checks these files against them. Export `docs` and `backend` with
   `git archive <sha>` and run `make_requests.py` and `validate.py` again for
   each new SamoMind commit. A FAIL is a mismatch.
+
+## Details v1 (0.5.0)
+
+- `examples/plugin-to-samomind/plugin-catalog-details-*.json`: the requests of a shop
+  whose Samomind said `accepts` "details_v1" and offered `category_paths`: details,
+  tabs and `category_paths` on documents, recorded by
+  `ContractExamplesTest::test_every_details_message_the_plugin_sends`.
+- `examples/details/golive-examples.json`: the valid and invalid examples of SamoMind's
+  design (PUSH_INGESTION_DESIGN.md 5.8).
+- `validate.py` runs every details and tabs the plugin sends, and these examples,
+  through SamoMind's own checker (`app/ingest/details.py`). A dropped item is a FAIL.
+  It also compares the plugin's limits and handshake word with SamoMind's constants.
+- The signing code now lives in `app/features/catalog_search/connectors/wordpress.py`
+  (imported as `live_signing`). The 0.5.0 check ran against SamoMind 2bd2e1b
+  (branch track/golive): 81 PASS, 0 FAIL, 0 PENDING.
