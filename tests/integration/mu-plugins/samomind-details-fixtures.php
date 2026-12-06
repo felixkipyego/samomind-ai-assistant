@@ -36,6 +36,18 @@ add_action(
 			)
 		);
 		register_taxonomy(
+			'product_capacity',
+			'product',
+			array(
+				'labels'       => array(
+					'name'          => 'Capacities',
+					'singular_name' => 'Capacity',
+				),
+				'hierarchical' => false,
+				'public'       => true,
+			)
+		);
+		register_taxonomy(
 			'internal_flag',
 			'product',
 			array(

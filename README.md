@@ -85,6 +85,18 @@ service can ask the shop for a live price at
 `POST /wp-json/samomind/v1/catalog/live`. See docs/CATALOG_CONTRACT.md.
 Prices are always built as a logged-out visitor sees them.
 
+From 0.5.0, once the Samomind service says it accepts them (`accepts`
+"details_v1" in the connect and check-in answers), each item also carries
+`details` (lists, allowed custom fields, weight and dimensions, rows of
+two-column spec tables) and `tabs` (the text of the product page tabs a
+visitor sees, except Reviews); products carry `category_paths` in the catalog
+part. **Samomind > Details** lets the owner choose what is sent and previews it
+for one item. Private fields (cost of goods, wholesale prices, stock counts,
+supplier fields, anything that looks like an email address or a phone
+number) are never sent and cannot be turned on. The brand is read from
+WooCommerce's brand list or the shop's own brand list. See
+docs/CATALOG_CONTRACT.md ("Details v1").
+
 **Samomind > Settings > What is synced** lists these post types. Posts,
 pages and (with WooCommerce) products are ticked on a new install; the rest
 start unticked. Sites that updated from 0.3.2 or earlier keep the types they

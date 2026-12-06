@@ -60,6 +60,7 @@ Nothing is sent when the plugin is installed or activated. Requests start only a
 * Changes (`/documents` and `/documents/delete`): when an item is published, edited, unpublished, trashed or deleted, or when a post type is ticked or unticked. The first sends that item as above; the second sends only post ids. Sent about 30 seconds after the last save.
 * Reconcile (`/reconcile`): the post id and last modified time of every included item, in pages, with the id range. When: daily after the check-in, "Reconcile now", `wp samomind reconcile`. Returns the ids Samomind lacks, holds out of date or has removed, which the plugin then sends or ignores.
 * Product details (`/documents`, `/sync`, `/connect` and `/checkin`): only after the Samomind service says it accepts them, the product items above carry more public product data: the price and sale price as a visitor sees them, currency, whether prices show with or without tax, brand, barcode (GTIN), category and tag names, the main image address, variants with their prices and options, minimum, maximum (only where a rule sets one) and step quantities, and the quantity price breaks of the plugins "Tiered Pricing Table for WooCommerce" and "WPC Price by Quantity" when they are active. The shop's search address is sent too. Never sent: stock counts, wholesale or role prices, customer data.
+* Details (`/documents`): only after the Samomind service says it accepts them, each item can also carry its details. For every synced type these are the lists it belongs to (for example categories, tags and your own lists such as capacity or wattage), the custom fields you allow under Samomind > Details, and the text of the tabs a visitor sees. For products they also include weight and dimensions, every category with its parent categories, and the name and value rows of two-column specification tables in the description and the tabs. Fields from known field plugins are sent by default. Other fields are listed on the Details screen with an example and stay off until you turn them on. Never sent: cost of goods, wholesale, role or customer-group prices, supplier details, stock counts, total sales, purchase notes, download files, user ids, anything that looks like an email address or a phone number, anything named password, secret, token or key, and the Reviews tab. The brand comes from WooCommerce's brand field or from the shop's own brand list. All of it is read as a visitor who is not signed in.
 * Disconnect (`/disconnect`): the connection id and the reason, "admin" or "uninstall". When: an administrator clicks Disconnect, or the plugin is deleted while connected. Deactivating sends nothing.
 
 Never sent: drafts, scheduled, private or password-protected content, users, comments, form entries, orders, carts, customers, media files, the WordPress admin's data, or the list of other plugins.
@@ -113,6 +114,10 @@ The full guide is at https://samomind.com/help/wordpress-plugin/.
 
 Yes. The plugin is free, but it sends your content to your Samomind knowledge base, so you need a Samomind account and a connection code from the dashboard (Channels > Website: WordPress). Create an account at https://app.samomind.com. It starts with a 7-day free trial, and plans are on https://samomind.com/pricing/. Your Samomind plan sets how many pages the knowledge base holds; when the limit is reached the sync stops with `plan_page_cap` on Samomind > Status. Upgrade the plan or remove pages in the dashboard, then click "Sync now".
 
+= Can I choose which fields and lists are sent? =
+
+Yes. Open Samomind > Details. Lists, fields from known field plugins and spec tables are on by default. Fields the plugin could not identify are listed with an example value and stay off until you turn them on. Fields that hold private data, such as cost of goods or wholesale prices, are never sent and cannot be turned on. "Preview what we send" shows the result for one product or page.
+
 = Does it work with a multi-currency plugin? =
 
 The product data is sent in the shop's base currency only. Prices a currency switcher shows to a visitor are not sent. Product data and the live price check also need the shop address to start with https.
@@ -155,6 +160,14 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 6. Order status in the chat: the opt-in, the order-data terms, the orders key and what the assistant may say.
 
 == Changelog ==
+
+= 0.5.0 =
+* New: Samomind > Details. Choose which lists, fields and product page tabs the assistant may use, besides the text. They can become filters, so customers can ask for "Deye batteries under 100,000". Fields from known field plugins are on by default. Fields we could not identify stay off until you turn them on. Private fields, such as cost of goods, are never sent. A preview shows what is sent for one product or page.
+* New: specification tables. Two-column tables in product descriptions and tabs are read as name and value pairs.
+* New: the text of the product page tabs a visitor sees is sent, except Reviews.
+* New: every product category, with its parent categories, is sent, not only one.
+* Fixed: the brand now comes from the shop's own brand list too (for example a "Brands" list), not only from WooCommerce's brand field.
+* Changed: nothing new is sent until the Samomind service says it accepts it. After that, your items are sent once more in the background.
 
 = 0.4.2 =
 * New: richer product data for the Samomind assistant, once the Samomind service switches it on. Each product is sent with its price, sale price, brand, barcode (GTIN), image, variants and options, minimum and step quantities, and the quantity price breaks of the plugins "Tiered Pricing Table for WooCommerce" and "WPC Price by Quantity". The shop's currency, price display (with or without tax) and search address are sent too. No stock counts are sent. Nothing changes until the service switches it on, and after that every product is sent once more.
@@ -213,6 +226,9 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 * First release: connect, full sync, event-driven updates and deletes, daily check-in and reconcile, request log, widget embed, WP-CLI commands.
 
 == Upgrade Notice ==
+
+= 0.5.0 =
+Adds Samomind > Details: choose the lists, fields and product tabs the assistant may use, and read specification tables. Fixes the brand for shops that keep brands in their own list. Update the Samomind service first if you run your own.
 
 = 0.4.2 =
 Prepares richer product data and a live price check for the Samomind service. Prices are now always sent as a visitor sees them. Update the Samomind service first if you run your own.

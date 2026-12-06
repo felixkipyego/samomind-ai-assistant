@@ -660,7 +660,7 @@ class SAMOMIND_Details_Admin {
 
 		if ( $product ) {
 			$rows[] = array(
-				'send'     => esc_html__( 'Always', 'samomind-ai-assistant' ),
+				'cb'       => $this->always_box(),
 				'list'     => '<strong>' . esc_html__( 'Product categories', 'samomind-ai-assistant' ) . '</strong><br><code>product_cat</code>',
 				'products' => esc_html__( 'All', 'samomind-ai-assistant' ),
 				'examples' => '',
@@ -671,7 +671,7 @@ class SAMOMIND_Details_Admin {
 			if ( in_array( $taxonomy, SAMOMIND_Details_Discovery::CATEGORY_TAXONOMIES, true ) ) {
 				if ( ! $product ) {
 					$rows[] = array(
-						'send'     => esc_html__( 'Always', 'samomind-ai-assistant' ),
+						'cb'       => $this->always_box(),
 						'list'     => '<strong>' . esc_html( $list['label'] ) . '</strong><br><code>' . esc_html( $taxonomy ) . '</code>',
 						'products' => esc_html( number_format_i18n( (int) $list['count'] ) ),
 						'examples' => esc_html( implode( ', ', $list['examples'] ) ),
@@ -684,7 +684,7 @@ class SAMOMIND_Details_Admin {
 			$ex    = esc_html( implode( ', ', $list['examples'] ) );
 			if ( null !== $brand && $brand['name'] === $taxonomy ) {
 				$rows[] = array(
-					'send'     => esc_html__( 'Always', 'samomind-ai-assistant' ),
+					'cb'       => $this->always_box(),
 					'list'     => $label,
 					'products' => $count,
 					'examples' => $ex,
@@ -694,7 +694,7 @@ class SAMOMIND_Details_Admin {
 			}
 			if ( (int) $list['count'] < 1 ) {
 				$rows[] = array(
-					'send'     => '',
+					'cb'       => '',
 					'list'     => $label,
 					'products' => esc_html__( 'No products use it yet', 'samomind-ai-assistant' ),
 					'examples' => '',
@@ -706,7 +706,7 @@ class SAMOMIND_Details_Admin {
 			$choice = SAMOMIND()->details->list_choice( $type, $taxonomy, $settings );
 			$key    = $name . '[' . $taxonomy . ']';
 			$rows[] = array(
-				'send'     => '<input type="hidden" name="' . esc_attr( $key ) . '[seen]" value="1">' . $this->checkbox( $key . '[send]', $choice['send'], sprintf( /* translators: %s: list name */ __( 'Send %s', 'samomind-ai-assistant' ), $list['label'] ) ),
+				'cb'       => '<input type="hidden" name="' . esc_attr( $key ) . '[seen]" value="1">' . $this->checkbox( $key . '[send]', $choice['send'], sprintf( /* translators: %s: list name */ __( 'Send %s', 'samomind-ai-assistant' ), $list['label'] ) ),
 				'list'     => $label,
 				'products' => $count,
 				'examples' => $ex,
@@ -715,7 +715,7 @@ class SAMOMIND_Details_Admin {
 		}
 
 		$columns = array(
-			'send'     => __( 'Send', 'samomind-ai-assistant' ),
+			'cb'       => __( 'Send', 'samomind-ai-assistant' ),
 			'list'     => __( 'List', 'samomind-ai-assistant' ),
 			'products' => $product ? __( 'Products', 'samomind-ai-assistant' ) : $info['label'],
 			'examples' => __( 'Examples', 'samomind-ai-assistant' ),
@@ -777,7 +777,7 @@ class SAMOMIND_Details_Admin {
 			$count   = esc_html( number_format_i18n( (int) $entry['count'] ) );
 			if ( 'always' === $entry['bucket'] ) {
 				$rows[] = array(
-					'send'     => esc_html__( 'Always', 'samomind-ai-assistant' ),
+					'cb'       => $this->always_box(),
 					'field'    => $label,
 					'from'     => $from,
 					'example'  => $ex,
@@ -795,7 +795,7 @@ class SAMOMIND_Details_Admin {
 				$use = '';
 			}
 			$rows[] = array(
-				'send'     => '<input type="hidden" name="' . esc_attr( $row_key ) . '[seen]" value="1">' . $this->checkbox( $row_key . '[send]', $choice['send'], sprintf( /* translators: %s: field name */ __( 'Send %s', 'samomind-ai-assistant' ), $entry['label'] ) ),
+				'cb'       => '<input type="hidden" name="' . esc_attr( $row_key ) . '[seen]" value="1">' . $this->checkbox( $row_key . '[send]', $choice['send'], sprintf( /* translators: %s: field name */ __( 'Send %s', 'samomind-ai-assistant' ), $entry['label'] ) ),
 				'field'    => $label,
 				'from'     => $from,
 				'example'  => $ex,
@@ -805,7 +805,7 @@ class SAMOMIND_Details_Admin {
 		}
 
 		$columns = array(
-			'send'     => __( 'Send', 'samomind-ai-assistant' ),
+			'cb'       => __( 'Send', 'samomind-ai-assistant' ),
 			'field'    => __( 'Field', 'samomind-ai-assistant' ),
 			'from'     => __( 'From', 'samomind-ai-assistant' ),
 			'example'  => __( 'Example', 'samomind-ai-assistant' ),
@@ -857,14 +857,14 @@ class SAMOMIND_Details_Admin {
 			$label = '<strong>' . esc_html( $tab['title'] ) . '</strong><br><code>' . esc_html( $id ) . '</code>';
 			if ( 'description' === $id ) {
 				$rows[] = array(
-					'send'     => esc_html__( 'Always', 'samomind-ai-assistant' ),
+					'cb'       => $this->always_box(),
 					'tab'      => $label,
 					'by'       => esc_html( $tab['by'] ),
 					'products' => esc_html__( 'All', 'samomind-ai-assistant' ),
 				);
 			} elseif ( 'reviews' === $id ) {
 				$rows[] = array(
-					'send'     => '',
+					'cb'       => '',
 					'tab'      => $label,
 					'by'       => esc_html( $tab['by'] ),
 					'products' => esc_html__( 'Never sent: reviews hold customer names', 'samomind-ai-assistant' ),
@@ -872,7 +872,7 @@ class SAMOMIND_Details_Admin {
 				);
 			} elseif ( 'additional_information' === $id ) {
 				$rows[] = array(
-					'send'     => '',
+					'cb'       => '',
 					'tab'      => $label,
 					'by'       => esc_html( $tab['by'] ),
 					'products' => esc_html__( 'Not needed: sent as attributes, weight and dimensions', 'samomind-ai-assistant' ),
@@ -881,7 +881,7 @@ class SAMOMIND_Details_Admin {
 			} else {
 				$key    = SAMOMIND_Details::OPTION . '[tabs][' . $id . ']';
 				$rows[] = array(
-					'send'     => '<input type="hidden" name="' . esc_attr( $key ) . '[seen]" value="1">' . $this->checkbox( $key . '[send]', SAMOMIND()->details->tab_choice( $id, $settings ), sprintf( /* translators: %s: tab title */ __( 'Send the %s tab', 'samomind-ai-assistant' ), $tab['title'] ) ),
+					'cb'       => '<input type="hidden" name="' . esc_attr( $key ) . '[seen]" value="1">' . $this->checkbox( $key . '[send]', SAMOMIND()->details->tab_choice( $id, $settings ), sprintf( /* translators: %s: tab title */ __( 'Send the %s tab', 'samomind-ai-assistant' ), $tab['title'] ) ),
 					'tab'      => $label,
 					'by'       => esc_html( $tab['by'] ),
 					'products' => esc_html(
@@ -896,7 +896,7 @@ class SAMOMIND_Details_Admin {
 			}
 		}
 		$columns = array(
-			'send'     => __( 'Send', 'samomind-ai-assistant' ),
+			'cb'       => __( 'Send', 'samomind-ai-assistant' ),
 			'tab'      => __( 'Tab', 'samomind-ai-assistant' ),
 			'by'       => __( 'Added by', 'samomind-ai-assistant' ),
 			'products' => __( 'Products', 'samomind-ai-assistant' ),
@@ -982,6 +982,15 @@ class SAMOMIND_Details_Admin {
 	}
 
 	/**
+	 * A ticked box that cannot be changed, for what is always sent.
+	 *
+	 * @return  string  Escaped html.
+	 */
+	private function always_box() {
+		return '<input type="checkbox" checked="checked" disabled="disabled" aria-label="' . esc_attr__( 'Always sent', 'samomind-ai-assistant' ) . '">';
+	}
+
+	/**
 	 * The "Use as" select.
 	 *
 	 * @param   string $name     Field name.
@@ -1034,7 +1043,7 @@ class SAMOMIND_Details_Admin {
 						array(
 							__( 'Brand', 'samomind-ai-assistant' ),
 							$brand,
-							$object && isset( $object->labels->name ) ? sprintf( /* translators: %s: list name */ __( '%s list', 'samomind-ai-assistant' ), $object->labels->name ) : __( 'Brand list', 'samomind-ai-assistant' ),
+							$object && isset( $object->labels->name ) ? sprintf( /* translators: %s: name of a list, for example Capacities */ __( '%s list', 'samomind-ai-assistant' ), $object->labels->name ) : __( 'Brand list', 'samomind-ai-assistant' ),
 						)
 					);
 				}
@@ -1064,12 +1073,12 @@ class SAMOMIND_Details_Admin {
 				continue;
 			}
 			if ( 'never' === $entry['bucket'] ) {
-				$out[] = array( $entry['label'], $entry['reason'], 'never' );
+				$out[] = array( $entry['label'], $entry['reason'], 'never', $key );
 				continue;
 			}
 			$choice = SAMOMIND()->details->field_choice( $post->post_type, $key, $entry, $settings );
 			if ( ! $choice['send'] ) {
-				$out[] = array( $entry['label'], __( 'Turn it on under Product fields', 'samomind-ai-assistant' ), 'choice' === $entry['bucket'] && ! $choice['decided'] ? 'waiting' : 'off' );
+				$out[] = array( $entry['label'], __( 'Turn it on under Product fields', 'samomind-ai-assistant' ), 'choice' === $entry['bucket'] && ! $choice['decided'] ? 'waiting' : 'off', $key );
 			}
 		}
 		return $out;
@@ -1155,7 +1164,7 @@ class SAMOMIND_Details_Admin {
 		$not_sent = array();
 		foreach ( $this->not_sent_for( $post ) as $row ) {
 			$not_sent[] = array(
-				'detail' => '<strong>' . esc_html( $row[0] ) . '</strong>',
+				'detail' => '<strong>' . esc_html( $row[0] ) . '</strong><br><code>' . esc_html( $row[3] ) . '</code>',
 				'reason' => esc_html( $row[1] ),
 			);
 		}
@@ -1195,7 +1204,7 @@ class SAMOMIND_Details_Admin {
 			return;
 		}
 		foreach ( $this->types() as $type ) {
-			add_meta_box( 'samomind-details', __( 'Samomind', 'samomind-ai-assistant' ), array( $this, 'render_meta_box' ), $type, 'side', 'default' );
+			add_meta_box( 'samomind-details', __( 'Samomind', 'samomind-ai-assistant' ), array( $this, 'render_meta_box' ), $type, 'side', 'high' );
 		}
 	}
 

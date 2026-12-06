@@ -97,3 +97,5 @@
 .samomind-card .samomind-off td { color: #787c82; }
 .samomind-card .samomind-badge { margin-left: 4px; }
 .samomind-card details ul { margin-left: 18px; list-style: disc; }
+.samomind-card .wp-list-table .column-cb { width: 4em; }
+.samomind-admin-wrap form > .button-link { margin-left: 12px; }

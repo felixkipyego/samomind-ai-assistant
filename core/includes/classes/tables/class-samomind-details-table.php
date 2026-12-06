@@ -124,6 +124,36 @@ class SAMOMIND_Details_Table extends WP_List_Table {
 	}
 
 	/**
+	 * The heading row. WordPress would draw a "select all" box above the first
+	 * column; there is nothing to select all of here, so the heading is a
+	 * label for screen readers.
+	 *
+	 * @param   bool $with_id  Whether the cells get an id (the top row does).
+	 * @return  void
+	 */
+	public function print_column_headers( $with_id = true ) {
+		foreach ( $this->table_columns as $key => $label ) {
+			$id = $with_id ? ' id="' . esc_attr( $key ) . '"' : '';
+			if ( 'cb' === $key ) {
+				echo '<td' . $id . ' class="manage-column column-cb check-column"><span class="screen-reader-text">' . esc_html( $label ) . '</span></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $id is escaped above.
+				continue;
+			}
+			$class = 'manage-column column-' . $key . ( $key === $this->primary ? ' column-primary' : '' );
+			echo '<th scope="col"' . $id . ' class="' . esc_attr( $class ) . '">' . esc_html( $label ) . '</th>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $id is escaped above.
+		}
+	}
+
+	/**
+	 * The first column, a tick box, stays visible when a phone folds the rest.
+	 *
+	 * @param   array $item  Row.
+	 * @return  string
+	 */
+	protected function column_cb( $item ) {
+		return wp_kses( isset( $item['cb'] ) ? $item['cb'] : '', self::allowed_html() );
+	}
+
+	/**
 	 * The row's class, so a row that is off or never sent can look quiet.
 	 *
 	 * @param   array $item  Row.

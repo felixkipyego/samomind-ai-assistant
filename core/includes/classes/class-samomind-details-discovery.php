@@ -257,7 +257,7 @@ class SAMOMIND_Details_Discovery {
 	 * @param   string $type  Post type.
 	 * @return  array  Key to field details.
 	 */
-	private function discover_fields( $type ) {
+	protected function discover_fields( $type ) {
 		$claims = $this->claims( $type );
 		$fields = array();
 
@@ -325,7 +325,7 @@ class SAMOMIND_Details_Discovery {
 	 * @param   string $type  Post type.
 	 * @return  array[]  Rows with k, c and ex.
 	 */
-	private function read_meta_keys( $type ) {
+	protected function read_meta_keys( $type ) {
 		global $wpdb;
 		$private = array_merge( array_keys( self::KNOWN_IDENTIFIERS ), array( '_stock', '_low_stock_amount', '_purchase_note', '_downloadable_files', '_downloadable', '_download_limit', '_download_expiry', '_download_type', 'total_sales', '_backorders' ) );
 		$holders = implode( ', ', array_fill( 0, count( $private ), '%s' ) );
@@ -425,7 +425,7 @@ class SAMOMIND_Details_Discovery {
 	 * @param   string $meta_key  Meta key.
 	 * @return  int
 	 */
-	private function count_meta( $meta_key ) {
+	protected function count_meta( $meta_key ) {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one count for the Details screen, kept in an option.
 		return (int) $wpdb->get_var(
@@ -443,7 +443,7 @@ class SAMOMIND_Details_Discovery {
 	 * @param   string $type  Post type.
 	 * @return  array  fields (key to source, label, use, acf) and alias (parent names).
 	 */
-	private function claims( $type ) {
+	protected function claims( $type ) {
 		$fields = array();
 		$alias  = array();
 
@@ -766,6 +766,13 @@ class SAMOMIND_Details_Discovery {
 				}
 			}
 			return (string) $slug;
+		}
+		$must_use = wp_normalize_path( WPMU_PLUGIN_DIR ) . '/';
+		if ( 0 === strpos( $file, $must_use ) ) {
+			return str_replace( array( '-', '_' ), ' ', ucfirst( basename( substr( $file, strlen( $must_use ) ), '.php' ) ) );
+		}
+		if ( 0 === strpos( $file, wp_normalize_path( ABSPATH ) . 'wp-' ) ) {
+			return 'WordPress';
 		}
 		$themes = wp_normalize_path( get_theme_root() ) . '/';
 		if ( 0 === strpos( $file, $themes ) ) {

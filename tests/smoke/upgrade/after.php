@@ -10,7 +10,7 @@ require_once ABSPATH . 'wp-admin/includes/template.php';
 
 global $wpdb;
 
-smoke_check( 'new files are running (' . SAMOMIND_VERSION . ')', '0.4.2' === SAMOMIND_VERSION );
+smoke_check( 'new files are running (' . SAMOMIND_VERSION . ')', '0.5.0' === SAMOMIND_VERSION );
 
 // Keys and settings stay.
 smoke_check( 'key id stays', SMOKE_KEY_ID === get_option( 'samomind_key_id' ) );
@@ -21,7 +21,7 @@ smoke_check( 'the secret is still not autoloaded', ! isset( wp_load_alloptions()
 smoke_check( 'still connected', SAMOMIND()->connection->is_connected() );
 smoke_check( 'the widget is still on', SAMOMIND()->helpers->widget_is_active() );
 
-// What 0.4.2 needs, with no activation hook. A site from 0.4.1 already has the updated order terms and its cards resend is done.
+// What 0.5.0 needs, with no activation hook. A site from 0.4.1 already has the updated order terms and its cards resend is done.
 $from_0_4_1 = version_compare( (string) get_option( 'smoke_from_version', '0.4.0' ), '0.4.1', '>=' );
 // A site that starts before 0.4.0 has no order status yet: the shop switches it on, with the 2026-11 terms, after the update.
 $from_before_orders = version_compare( (string) get_option( 'smoke_from_version', '0.4.0' ), '0.4.0', '<' );
@@ -146,6 +146,43 @@ SAMOMIND()->catalog->read_advertisement( array( 'catalog' => array( 'api' => arr
 smoke_check( 'an advertisement is remembered', SAMOMIND()->catalog->get_state()['api'] && ! SAMOMIND()->catalog->is_active() );
 SAMOMIND()->catalog->read_advertisement( array() );
 smoke_check( 'a response without it turns the catalog off again', ! SAMOMIND()->catalog->get_state()['api'] );
+
+
+// 0.5.0: nothing about details is on until the service says "details_v1", the Details screen loads, and one resend follows the handshake.
+smoke_check( 'details are not accepted after the update', ! SAMOMIND()->details->is_accepted() && ! SAMOMIND()->details->resend_wanted() );
+$details_admin = new SAMOMIND_Details_Admin();
+$details_admin->register_menu();
+set_current_screen( 'samomind_page_samomind-details' );
+$_GET = array( 'page' => 'samomind-details', 'type' => 'page' );
+ob_start();
+$details_admin->render_page();
+$details_page = (string) ob_get_clean();
+smoke_check( 'the Details screen loads after the update', false !== strpos( $details_page, 'Product and page details' ) && false !== strpos( $details_page, 'Samomind is not using these details for this site yet' ) );
+ob_start();
+$details_admin->render_status_card();
+smoke_check( 'the Status card for details loads', false !== strpos( (string) ob_get_clean(), 'Waiting for Samomind to accept details' ) );
+$GLOBALS['smoke_documents'] = array();
+SAMOMIND()->sync->start_full_sync();
+smoke_run_sync_to_the_end();
+$plain = true;
+foreach ( $GLOBALS['smoke_documents'] as $document ) {
+	$plain = $plain && ! isset( $document['details'] ) && ! isset( $document['tabs'] );
+}
+smoke_check( 'a sync before the handshake carries no details or tabs', $plain && count( $GLOBALS['smoke_documents'] ) >= 4 );
+
+SAMOMIND()->details->read_accepts( array( 'accepts' => array( 'details_v1' ) ) );
+smoke_check( 'the handshake asks for one resend', SAMOMIND()->details->resend_wanted() );
+$GLOBALS['smoke_documents'] = array();
+SAMOMIND()->sync->maybe_resend_details();
+$progress = smoke_run_sync_to_the_end();
+smoke_check( 'the resend ran to the end (' . $progress['sent'] . ' sent)', 'complete' === $progress['state'] && $progress['sent'] >= 4 && 0 === $progress['refused'] );
+smoke_check( 'the resend is marked done', 'none' === SAMOMIND()->details->get_state()['resend'] && ! SAMOMIND()->details->resend_wanted() );
+$GLOBALS['smoke_documents'] = array();
+SAMOMIND()->details->read_accepts( array( 'accepts' => array( 'details_v1' ) ) );
+SAMOMIND()->sync->maybe_resend_details();
+smoke_check( 'the same offer again sends nothing more', array() === $GLOBALS['smoke_documents'] && ! SAMOMIND()->sync->has_work() );
+SAMOMIND()->details->read_accepts( array() );
+smoke_check( 'a response without the word turns details off', ! SAMOMIND()->details->is_accepted() );
 
 // A check-in and a full sync run, with a new page in the mix.
 $checkin = SAMOMIND()->connection->checkin( true );
