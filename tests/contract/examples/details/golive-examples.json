@@ -1,0 +1,162 @@
+{
+ "note": "The valid and invalid examples of SamoMind docs/ingest/PUSH_INGESTION_DESIGN.md section 5.8 (details v1), at commit 2bd2e1b. validate.py runs each one through SamoMind's own checker (app/ingest/details.py).",
+ "valid": [
+  {
+   "details": [
+    {
+     "name": "Nominal Energy",
+     "key": "table:nominal-energy",
+     "values": [
+      "16 kWh"
+     ],
+     "section": "Battery",
+     "source": "table",
+     "use": "filter"
+    }
+   ],
+   "tabs": [
+    {
+     "title": "Specifications",
+     "text": "Weight 120 kg. Warranty 5 years."
+    }
+   ]
+  },
+  {
+   "details": [
+    {
+     "name": "Weight",
+     "key": "std:weight",
+     "values": [
+      "120 kg"
+     ],
+     "source": "platform",
+     "use": "text"
+    },
+    {
+     "name": "Model",
+     "key": "field:mpn",
+     "values": [
+      "SUN-16K-SG01"
+     ],
+     "source": "field",
+     "use": "code"
+    }
+   ]
+  },
+  {
+   "details": [
+    {
+     "name": "Capacities",
+     "key": "tax:capacity",
+     "values": [
+      "5 kWh",
+      "10 kWh",
+      "16 kWh"
+     ],
+     "source": "list",
+     "use": "filter"
+    }
+   ],
+   "tabs": [
+    {
+     "title": "Warranty",
+     "text": "Five years."
+    },
+    {
+     "title": "Delivery",
+     "text": "Two days."
+    }
+   ]
+  }
+ ],
+ "invalid": [
+  {
+   "body": {
+    "details": [
+     {
+      "name": "x",
+      "key": "has space",
+      "values": [
+       "v"
+      ],
+      "source": "table",
+      "use": "filter"
+     },
+     {
+      "name": "x",
+      "key": "a",
+      "values": [],
+      "source": "table",
+      "use": "filter"
+     },
+     {
+      "name": "x",
+      "key": "b",
+      "values": [
+       "<b>16</b>"
+      ],
+      "source": "table",
+      "use": "filter"
+     }
+    ]
+   },
+   "reasons": [
+    "detail_key",
+    "detail_values",
+    "detail_markup"
+   ]
+  },
+  {
+   "body": {
+    "details": [
+     {
+      "name": "x",
+      "key": "k",
+      "values": [
+       "v"
+      ],
+      "source": "web",
+      "use": "filter"
+     },
+     {
+      "name": "x",
+      "key": "k2",
+      "values": [
+       "v"
+      ],
+      "source": "table",
+      "use": "menu"
+     },
+     "not an object"
+    ]
+   },
+   "reasons": [
+    "detail_source",
+    "detail_use",
+    "detail_not_an_object"
+   ]
+  },
+  {
+   "body": {
+    "details": {
+     "name": "x"
+    },
+    "tabs": [
+     {
+      "title": "T",
+      "text": "<script>x()</script>"
+     },
+     {
+      "title": "U",
+      "text": ""
+     }
+    ]
+   },
+   "reasons": [
+    "details_not_a_list",
+    "tab_markup",
+    "tab_text"
+   ]
+  }
+ ]
+}

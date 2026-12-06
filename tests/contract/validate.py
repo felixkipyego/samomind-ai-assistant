@@ -25,6 +25,8 @@ from pydantic import ValidationError
 from app.features.woo_order_status import signing, texts
 from app.features.woo_order_status import schemas as orders
 from app.features.catalog_search import live_check
+from app.features.catalog_search.connectors import wordpress as live_signing
+from app.ingest import details as ingest_details
 from app.ingest import push
 from app.ingest import push_schemas as ingest
 from app.install.schemas import PluginConnectRequest
@@ -148,6 +150,7 @@ def check_plugin_request(example):
             problems.append(reason_of(error))
     if "catalog" in example["message"]:
         problems += check_catalog_request(example, json.loads(raw), None)
+    problems += check_details_request(example, json.loads(raw))
 
     if path != "/api/v1/plugin/connect":
         headers = {k: v for k, v in example["headers"].items()}
@@ -241,7 +244,7 @@ def check_catalog_part(part, title):
         "position image_url attributes options variants qty_rules breaks pricing_plugin variants_truncated"
     ).split()
     missing = [k for k in keys if k not in part and k != "qty_rules"]
-    extra = [k for k in part if k not in keys]
+    extra = [k for k in part if k not in keys and k != "category_paths"]
     if missing or extra:
         problems.append(f"{title}: missing {missing}, unknown {extra}")
     if part.get("v") != 1:
@@ -373,8 +376,8 @@ def check_catalog_answer(example):
             live_check.LiveResponse.model_validate(body)
         except ValidationError as error:
             problems.append("LiveResponse refuses it: " + reason_of(error))
-        key = live_check.derive_key(example["secret"])
-        if not live_check.response_is_valid(key, example["nonce"], status, example["body_raw"].encode(), example["signature"]):
+        key = live_signing.derive_key(example["secret"])
+        if not live_signing.response_is_valid(key, example["nonce"], status, example["body_raw"].encode(), example["signature"]):
             problems.append("Samomind's response_is_valid() refuses the signature")
     record("shop to Samomind", name, "LiveResponse and response_is_valid", problems)
 
@@ -396,13 +399,13 @@ def check_catalog_live_request(example):
     if sorted(body) != ["ids", "request_id"] or len(body["ids"]) > 10 or not all(isinstance(i, str) for i in body["ids"]):
         problems.append("body is request_id and at most 10 ids as strings")
     # Samomind's own functions: the key, its id and the request signature.
-    own_key = live_check.derive_key(example["secret"])
-    if example["key_id"] != live_check.key_id_of(own_key):
+    own_key = live_signing.derive_key(example["secret"])
+    if example["key_id"] != live_signing.key_id_of(own_key):
         problems.append("Samomind's key_id_of() gives another key id")
-    own = live_check.sign_request(own_key, example["timestamp"], example["key_id"], example["nonce"], example["path"], example["body_raw"].encode())
+    own = live_signing.sign_request(own_key, example["timestamp"], example["key_id"], example["nonce"], example["path"], example["body_raw"].encode())
     if example["headers"]["X-SamoMind-Catalog-Signature"] != own:
         problems.append("Samomind's sign_request() gives another signature")
-    for header in (live_check.HEADER_KEY_ID, live_check.HEADER_TIMESTAMP, live_check.HEADER_NONCE, live_check.HEADER_SIGNATURE, live_check.HEADER_VERSION):
+    for header in (live_signing.HEADER_KEY_ID, live_signing.HEADER_TIMESTAMP, live_signing.HEADER_NONCE, live_signing.HEADER_SIGNATURE, live_signing.HEADER_VERSION):
         if header not in example["headers"]:
             problems.append("missing header " + header)
     record("Samomind to shop", example["message"], "sign_request and key_id_of", problems)
@@ -423,6 +426,123 @@ def check_catalog_static(plugin: pathlib.Path):
     if not re.search(r"WINDOW\s*=\s*120", rest) or not re.search(r"NONCE_TTL\s*=\s*300", rest) or not re.search(r"MAX_IDS\s*=\s*10", rest):
         problems.append("window 120, nonce 300 or ten ids are not as the contract says")
     record("plugin to Samomind", "catalog constants (labels, window, nonce, ids, pricing_plugin)", "contract 5.2 and 5.7", problems)
+
+
+# ---- details v1 (docs/CATALOG_CONTRACT.md, SamoMind PUSH_INGESTION_DESIGN.md 5.8) -----------------
+# SamoMind's own checker (app/ingest/details.py) runs on every details and tabs the plugin sends, and
+# on the valid and invalid examples of the design. A drop is a mismatch: the plugin must never send
+# what SamoMind would drop.
+
+
+def screen_document(document):
+    """The drop reasons SamoMind's checker finds in one pushed document."""
+    result = ingest_details.screen(
+        document.get("details"),
+        document.get("tabs"),
+        text_chars=len(document.get("text", "")),
+        max_text_chars=200_000,
+    )
+    dropped = dict(result.dropped)
+    catalog = document.get("catalog")
+    if isinstance(catalog, dict) and "category_paths" in catalog:
+        from collections import Counter
+
+        counter = Counter()
+        cleaned = ingest_details.clean_catalog_part(catalog, counter)
+        dropped.update(dict(counter))
+        if cleaned.get("category_paths") != catalog["category_paths"]:
+            dropped["category_paths_changed"] = 1
+    return result, dropped
+
+
+def check_details_request(example, body):
+    problems = []
+    name = example["message"]
+    path = example["path"]
+    carries = False
+    for document in body.get("documents", []):
+        details = document.get("details")
+        tabs = document.get("tabs")
+        paths = (document.get("catalog") or {}).get("category_paths")
+        if details is None and tabs is None and paths is None:
+            continue
+        carries = True
+        result, dropped = screen_document(document)
+        if dropped:
+            problems.append(f"{document['title']}: SamoMind would drop {dropped}")
+        if details is not None and len(result.details) != len(details):
+            problems.append(f"{document['title']}: {len(details)} details sent, {len(result.details)} kept")
+        if tabs is not None and len(result.tabs) != len(tabs):
+            problems.append(f"{document['title']}: {len(tabs)} tabs sent, {len(result.tabs)} kept")
+        if document.get("kind") != "product" and any(d["use"] != "text" for d in details or []):
+            problems.append(f"{document['title']}: a detail on a {document['kind']} is not use text")
+        if "category_paths" in (document.get("catalog") or {}) and "category_path" not in document["catalog"]:
+            problems.append(f"{document['title']}: category_path must stay beside category_paths")
+    if not name.startswith("plugin-catalog-details") and carries:
+        problems.append(f"{name}: details, tabs or category paths on a request recorded without the handshake")
+    if name.startswith("plugin-catalog-details-sync-ingest-documents") and not carries:
+        problems.append(f"{name}: expected details, tabs and category paths")
+    if path.endswith("/checkin") or path.endswith("/connect"):
+        if "accepts" in body or "details" in body:
+            problems.append(f"{name}: a request must not carry accepts, the response does")
+    return problems
+
+
+def check_details_examples(file: pathlib.Path):
+    data = json.loads(file.read_text(encoding="utf-8"))
+    problems = []
+    for index, body in enumerate(data["valid"]):
+        result, dropped = screen_document(body)
+        if dropped:
+            problems.append(f"valid example {index + 1}: dropped {dropped}")
+        if len(result.details) != len(body.get("details", [])) or len(result.tabs) != len(body.get("tabs", [])):
+            problems.append(f"valid example {index + 1}: not everything was kept")
+    record("plugin to Samomind", "details v1: SamoMind's valid examples", "app.ingest.details.screen", problems)
+    problems = []
+    for index, case in enumerate(data["invalid"]):
+        _, dropped = screen_document(case["body"])
+        if sorted(dropped) != sorted(case["reasons"]):
+            problems.append(f"invalid example {index + 1}: reasons are {sorted(dropped)}, SamoMind documents {sorted(case['reasons'])}")
+    record("plugin to Samomind", "details v1: SamoMind's invalid examples", "app.ingest.details.screen", problems)
+
+
+def check_details_static(plugin: pathlib.Path):
+    """The plugin's limits and handshake word against SamoMind's module."""
+    rules = (plugin / "core/includes/classes/class-samomind-details-rules.php").read_text()
+    details = (plugin / "core/includes/classes/class-samomind-details.php").read_text()
+    problems = []
+
+    def const(name):
+        match = re.search(rf"const {name}\s*=\s*(\d+);", rules)
+        return int(match.group(1)) if match else None
+
+    pairs = {
+        "MAX_DETAILS": ingest_details.MAX_DETAILS,
+        "MAX_NAME": ingest_details.MAX_DETAIL_NAME,
+        "MAX_KEY": ingest_details.MAX_DETAIL_KEY,
+        "MAX_VALUES": ingest_details.MAX_DETAIL_VALUES,
+        "MAX_VALUE": ingest_details.MAX_DETAIL_VALUE,
+        "MAX_SECTION": ingest_details.MAX_DETAIL_SECTION,
+        "MAX_TABS": ingest_details.MAX_TABS,
+        "MAX_TAB_TITLE": ingest_details.MAX_TAB_TITLE,
+        "MAX_TAB_TEXT": ingest_details.MAX_TAB_TEXT,
+        "MAX_PATHS": ingest_details.MAX_CATEGORY_PATHS,
+        "MAX_PATH_NAMES": ingest_details.MAX_PATH_NAMES,
+        "MAX_PATH_NAME": ingest_details.MAX_CATEGORY_NAME,
+    }
+    for name, expected in pairs.items():
+        if const(name) != expected:
+            problems.append(f"{name} is {const(name)}, SamoMind's limit is {expected}")
+    word = re.search(r"const ACCEPTS = '([a-z0-9_]+)';", details)
+    if not word or (word.group(1),) != tuple(ingest.ACCEPTS):
+        problems.append(f"the handshake word is {word and word.group(1)!r}, SamoMind sends {ingest.ACCEPTS}")
+    uses = re.search(r"USE_RANK\s*=\s*array\(([^)]*)\)", rules)
+    if not uses or sorted(re.findall(r"'(\w+)'\s*=>", uses.group(1))) != sorted(ingest_details.USES):
+        problems.append("the plugin's uses are not SamoMind's filter, text, code")
+    for model in (ingest.PushConnectResponse, ingest.PushCheckinResponse):
+        if "accepts" not in model.model_fields:
+            problems.append(f"{model.__name__} has no accepts field")
+    record("plugin to Samomind", "details v1 constants (limits, handshake word, uses)", "app.ingest.details", problems)
 
 
 def check_samomind_request(example):
@@ -534,6 +654,8 @@ def main():
             check_plugin_request(example)
     check_static(pathlib.Path(args.plugin))
     check_catalog_static(pathlib.Path(args.plugin))
+    check_details_static(pathlib.Path(args.plugin))
+    check_details_examples(root / "details" / "golive-examples.json")
 
     width = [max(len(r[i]) for r in rows) for i in range(3)]
     for direction, message, model, verdict, why in rows:

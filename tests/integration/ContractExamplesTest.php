@@ -41,10 +41,18 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 	 */
 	private $advertises = false;
 
+	/**
+	 * Whether the scripted Samomind says "details_v1" and offers category paths (SamoMind F-45.1).
+	 *
+	 * @var bool
+	 */
+	private $accepts_details = false;
+
 	protected function setUp(): void {
 		parent::setUp();
-		$this->sent       = array();
-		$this->advertises = false;
+		$this->sent            = array();
+		$this->advertises      = false;
+		$this->accepts_details = false;
 		add_filter( 'pre_http_request', array( $this, 'fake_samomind' ), 20, 3 );
 		add_filter( 'woocommerce_order_number', array( $this, 'sequential_number' ), 10, 2 );
 		add_filter( 'image_downsize', array( $this, 'image_for' ), 10, 2 );
@@ -433,7 +441,10 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 					'sync'                     => array( 'state' => 'none', 'cursor' => null ),
 				);
 				if ( $this->advertises ) {
-					$answer['catalog'] = array( 'api' => array( '1' ), 'resend' => false );
+					$answer['catalog'] = array( 'api' => $this->accepts_details ? array( '1', 'category_paths' ) : array( '1' ), 'resend' => false );
+				}
+				if ( $this->accepts_details ) {
+					$answer['accepts'] = array( 'details_v1' );
 				}
 				break;
 			case '/api/v1/ingest/checkin':
@@ -443,7 +454,10 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 					'supported_api_versions'   => array( '1' ),
 				);
 				if ( $this->advertises ) {
-					$answer['catalog'] = array( 'api' => array( '1' ), 'resend' => false );
+					$answer['catalog'] = array( 'api' => $this->accepts_details ? array( '1', 'category_paths' ) : array( '1' ), 'resend' => false );
+				}
+				if ( $this->accepts_details ) {
+					$answer['accepts'] = array( 'details_v1' );
 				}
 				break;
 			case '/api/v1/ingest/documents':
@@ -693,6 +707,108 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 		remove_filter( 'SAMOMIND/sync/debounce_seconds', '__return_zero' );
 		remove_filter( 'SAMOMIND/content/post_types', $with_products );
 		delete_option( SAMOMIND_Catalog::OPTION );
+	}
+
+	public function test_every_details_message_the_plugin_sends() {
+		$https = function () {
+			return 'https://shop.example';
+		};
+		add_filter( 'pre_option_home', $https );
+		add_filter( 'pre_option_siteurl', $https );
+		add_filter( 'SAMOMIND/sync/debounce_seconds', '__return_zero' );
+		$with_products = function ( $types ) {
+			return array_merge( (array) $types, array( 'page', 'post', 'product' ) );
+		};
+		add_filter( 'SAMOMIND/content/post_types', $with_products );
+		update_option( 'samomind_api_base_url', 'https://api.samomind.com', false );
+		update_option( SAMOMIND_Orders_Settings::OPT_IN, '0', false );
+		foreach ( get_posts( array( 'post_type' => array( 'product', 'product_variation' ), 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' ) ) as $left_over ) {
+			wp_delete_post( $left_over, true );
+		}
+
+		$made   = array();
+		$insert = function ( $name, $taxonomy, $parent = 0 ) use ( &$made ) {
+			$found = term_exists( $name, $taxonomy );
+			if ( $found ) {
+				wp_delete_term( (int) $found['term_id'], $taxonomy );
+			}
+			$term = wp_insert_term( $name, $taxonomy, array( 'parent' => $parent ) );
+			$made[] = array( (int) $term['term_id'], $taxonomy );
+			return (int) $term['term_id'];
+		};
+		$deye_brand = $insert( 'Deye', 'product_brands' );
+		$hybrid     = $insert( 'Deye Hybrid', 'product_brands', $deye_brand );
+		$solar      = $insert( 'Solar', 'product_cat' );
+		$inverters  = $insert( 'Inverters', 'product_cat', $solar );
+		$offers     = $insert( 'Offers', 'product_cat' );
+		$watt       = $insert( '5 kW', 'product_wattage' );
+
+		$product = new WC_Product_Simple();
+		$product->set_name( 'Deye 5 kW hybrid inverter' );
+		$product->set_regular_price( '1200' );
+		$product->set_status( 'publish' );
+		$product->set_weight( '27' );
+		$product->set_description( '<h3>Electrical</h3><table><tr><td>Nominal Energy</td><td>16 kWh</td></tr><tr><td>Warranty</td><td>5 years</td></tr></table>' );
+		$product_id = $product->save();
+		wp_set_object_terms( $product_id, array( $deye_brand, $hybrid ), 'product_brands' );
+		wp_set_object_terms( $product_id, array( $inverters, $offers ), 'product_cat' );
+		wp_set_object_terms( $product_id, array( $watt ), 'product_wattage' );
+		update_post_meta( $product_id, '_cr_mpn', 'SUN-5K-SG04LP1' );
+		$page_id = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Delivery', 'post_content' => 'We deliver in two days.' ) );
+		update_post_meta( $page_id, 'delivery_zone', 'Nairobi' );
+		update_option( SAMOMIND_Details::OPTION, array( 'types' => array( 'page' => array( 'fields' => array( 'delivery_zone' => array( 'send' => 1, 'use' => 'text' ) ) ) ) ), false );
+		SAMOMIND()->details->discovery->refresh();
+
+		// Samomind says "details_v1" and offers category paths in its answers.
+		$this->advertises      = true;
+		$this->accepts_details = true;
+		$this->assertIsArray( SAMOMIND()->plugin_connect->connect( self::CODE ) );
+		$this->assertTrue( SAMOMIND()->details->is_accepted() );
+		$this->assertTrue( SAMOMIND()->catalog->get_state()['paths'] );
+		$this->sent = array();
+		$this->assertIsArray( SAMOMIND()->connection->checkin( true ) );
+		$this->keep_sent( 'plugin-catalog-details' );
+		SAMOMIND()->sync->start_full_sync();
+		for ( $i = 0; $i < 30 && SAMOMIND()->sync->has_work(); $i++ ) {
+			SAMOMIND()->sync->run();
+		}
+		$this->keep_sent( 'plugin-catalog-details-sync' );
+
+		$by_title = array();
+		foreach ( self::$examples as $name => $example ) {
+			if ( 0 === strpos( $name, 'plugin-catalog-details-sync-ingest-documents' ) ) {
+				foreach ( json_decode( $example['body_raw'], true )['documents'] as $document ) {
+					$by_title[ $document['title'] ] = $document;
+				}
+			}
+		}
+		$item = $by_title['Deye 5 kW hybrid inverter'];
+		$this->assertSame( 'Deye Hybrid', $item['catalog']['brand'] );
+		$this->assertContains( array( 'Solar', 'Inverters' ), $item['catalog']['category_paths'] );
+		$this->assertContains( array( 'Offers' ), $item['catalog']['category_paths'] );
+		$keys = array_column( $item['details'], 'key' );
+		$this->assertContains( 'product_wattage', $keys );
+		$this->assertContains( 'table:nominal-energy', $keys );
+		$this->assertContains( 'std:weight', $keys );
+		$this->assertContains( '_cr_mpn', $keys );
+		$this->assertContains( 'Warranty', array_column( $item['tabs'], 'title' ) );
+		$this->assertSame( array( 'Nairobi' ), $by_title['Delivery']['details'][0]['values'] );
+		$this->assertArrayNotHasKey( 'tabs', $by_title['Delivery'] );
+
+		$this->assertTrue( SAMOMIND()->connection->disconnect( 'admin' ) );
+		$this->sent = array();
+		wp_delete_post( $product_id, true );
+		wp_delete_post( $page_id, true );
+		foreach ( array_reverse( $made ) as $term ) {
+			wp_delete_term( $term[0], $term[1] );
+		}
+		remove_filter( 'pre_option_home', $https );
+		remove_filter( 'pre_option_siteurl', $https );
+		remove_filter( 'SAMOMIND/sync/debounce_seconds', '__return_zero' );
+		remove_filter( 'SAMOMIND/content/post_types', $with_products );
+		foreach ( array( SAMOMIND_Catalog::OPTION, SAMOMIND_Details::OPTION, SAMOMIND_Details::STATE_OPTION, SAMOMIND_Details_Discovery::OPTION ) as $option ) {
+			delete_option( $option );
+		}
 	}
 
 	public function test_every_request_the_plugin_sends() {
