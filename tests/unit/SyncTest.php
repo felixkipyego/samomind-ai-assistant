@@ -331,6 +331,7 @@ class SyncTest extends SAMOMIND_TestCase {
 			'sync'       => $this->sync,
 			'orders'     => new SAMOMIND_Fake_Orders(),
 			'catalog'    => new SAMOMIND_Catalog(),
+			'details'    => new SAMOMIND_Details(),
 		);
 	}
 

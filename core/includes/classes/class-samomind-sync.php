@@ -186,6 +186,7 @@ class SAMOMIND_Sync {
 				'message'     => '',
 				'only'        => '',
 				'catalog'     => false,
+				'details'     => false,
 			)
 		);
 		$state['reconcile']   = wp_parse_args(
@@ -337,6 +338,7 @@ class SAMOMIND_Sync {
 			'message'     => '',
 			'only'        => '',
 			'catalog'     => SAMOMIND()->catalog->is_active(),
+			'details'     => SAMOMIND()->details->is_accepted(),
 		);
 		$state['batch_limit'] = 0;
 		$state['notice']      = '';
@@ -391,6 +393,7 @@ class SAMOMIND_Sync {
 			'message'     => '',
 			'only'        => 'product',
 			'catalog'     => SAMOMIND()->catalog->is_active(),
+			'details'     => SAMOMIND()->details->is_accepted(),
 		);
 		$state['batch_limit'] = 0;
 		$this->save_state( $state );
@@ -444,10 +447,66 @@ class SAMOMIND_Sync {
 			'message'     => '',
 			'only'        => 'product',
 			'catalog'     => true,
+			'details'     => SAMOMIND()->details->is_accepted(),
 		);
 		$state['batch_limit'] = 0;
 		$this->save_state( $state );
 		$catalog->mark_resend_running();
+		$this->clear_retry();
+		SAMOMIND()->scheduler->schedule_worker( 0 );
+	}
+
+	/**
+	 * When the details are accepted and have not been sent yet (a first
+	 * time, an update, or a save on the Details screen), send the synced types
+	 * once more in a full sync, through the normal batches and limits. The
+	 * run counts as done when it completes. Nothing happens while another
+	 * full sync is under way: this runs again when that has finished.
+	 *
+	 * @since   0.5.0
+	 * @param   bool $retry  True to start again a run that did not finish.
+	 * @return  void
+	 */
+	public function maybe_resend_details( $retry = false ) {
+		$details = SAMOMIND()->details;
+		if ( ! $details->resend_wanted( $retry ) ) {
+			return;
+		}
+		$connection = SAMOMIND()->connection;
+		if ( ! $connection->is_connected() || $connection->is_blocked() ) {
+			return;
+		}
+		$state = $this->get_state();
+		if ( 'running' === $state['full']['state'] ) {
+			return;
+		}
+
+		$scope                = $details->resend_scope();
+		$only                 = '' !== $scope && in_array( $scope, SAMOMIND()->content->get_post_types(), true ) ? array( $scope ) : array();
+		$state['full']        = array(
+			'state'       => 'running',
+			'run_id'      => wp_generate_uuid4(),
+			'cursor'      => 0,
+			'begun'       => false,
+			'total'       => SAMOMIND()->content->count_candidates( $only ),
+			'sent'        => 0,
+			'accepted'    => 0,
+			'unchanged'   => 0,
+			'refused'     => 0,
+			'started_at'  => time(),
+			'finished_at' => 0,
+			'message'     => '',
+			'only'        => empty( $only ) ? '' : $only[0],
+			'catalog'     => SAMOMIND()->catalog->is_active(),
+			'details'     => true,
+		);
+		$state['batch_limit'] = 0;
+		$this->save_state( $state );
+		$details->mark_resend_running();
+		// The run carries the catalog part too, so a catalog resend that waits is covered by it.
+		if ( SAMOMIND()->catalog->resend_wanted() && ( empty( $only ) || 'product' === $only[0] ) ) {
+			SAMOMIND()->catalog->mark_resend_running();
+		}
 		$this->clear_retry();
 		SAMOMIND()->scheduler->schedule_worker( 0 );
 	}
@@ -463,6 +522,7 @@ class SAMOMIND_Sync {
 		if ( 'product' === $state['full']['only'] ) {
 			update_option( self::CARDS_OPTION, self::CARDS_VERSION, true );
 		}
+		SAMOMIND()->details->note_full_sync_done( ! empty( $state['full']['details'] ), (string) $state['full']['only'] );
 		// A run that began with the catalog advertised carried the catalog part of every product it covered.
 		SAMOMIND()->catalog->note_full_sync_done( ! empty( $state['full']['catalog'] ) && in_array( $state['full']['only'], array( '', 'product' ), true ) );
 	}
@@ -965,6 +1025,9 @@ class SAMOMIND_Sync {
 			return;
 		}
 
+		// Once a day the shop is looked through again for lists, fields, tabs and tables.
+		SAMOMIND()->details->discovery->maybe_refresh();
+
 		$block = $connection->get_block();
 		// A suspended tenant or disabled source still checks in (5.4), a bad key does not.
 		$can_checkin = empty( $block['code'] ) || in_array( $block['code'], array( 'tenant_suspended', 'source_disabled' ), true );
@@ -972,6 +1035,7 @@ class SAMOMIND_Sync {
 		// An update to 0.4.1 resends the products once; this is the retry if that did not happen yet.
 		$this->maybe_resend_products();
 		$this->maybe_resend_catalog( true );
+		$this->maybe_resend_details( true );
 
 		if ( $can_checkin && $connection->is_checkin_due() ) {
 			$result = $connection->checkin( false );

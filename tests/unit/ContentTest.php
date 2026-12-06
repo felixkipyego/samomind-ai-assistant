@@ -11,6 +11,16 @@ use Brain\Monkey\Functions;
 /**
  * Content with fixed database answers, to test the counts.
  */
+/**
+ * Details switched off: Samomind has not said it takes them.
+ */
+class SAMOMIND_Fake_Details_Off {
+
+	public function is_accepted() {
+		return false;
+	}
+}
+
 class SAMOMIND_Counting_Content extends SAMOMIND_Content {
 
 	public $candidates = 0;
@@ -97,7 +107,10 @@ class ContentTest extends SAMOMIND_TestCase {
 				return true;
 			}
 		);
-		$GLOBALS['samomind_test_plugin'] = (object) array( 'helpers' => new SAMOMIND_Helpers() );
+		$GLOBALS['samomind_test_plugin'] = (object) array(
+			'helpers' => new SAMOMIND_Helpers(),
+			'details' => new SAMOMIND_Fake_Details_Off(),
+		);
 	}
 
 	public function options() {

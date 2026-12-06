@@ -245,6 +245,7 @@ class SAMOMIND_Connection {
 
 		SAMOMIND()->sync->reset();
 		SAMOMIND()->catalog->forget();
+		SAMOMIND()->details->forget();
 		update_option(
 			self::OPTION,
 			array(
@@ -338,6 +339,7 @@ class SAMOMIND_Connection {
 
 		// What Samomind offers now decides what the first sync carries.
 		SAMOMIND()->catalog->read_advertisement( $result );
+		SAMOMIND()->details->read_accepts( $result );
 
 		// Contract 9: first sync on connect. Sync begin returns any stored cursor.
 		SAMOMIND()->sync->start_full_sync();
@@ -386,6 +388,7 @@ class SAMOMIND_Connection {
 		delete_option( self::OPTION );
 		SAMOMIND()->sync->reset();
 		SAMOMIND()->catalog->forget();
+		SAMOMIND()->details->forget();
 	}
 
 	/**
@@ -445,6 +448,7 @@ class SAMOMIND_Connection {
 		} else {
 			// A real answer says what is advertised now, and whether a catalog resend is asked for.
 			SAMOMIND()->catalog->read_advertisement( $result );
+			SAMOMIND()->details->read_accepts( $result );
 		}
 
 		$versions = isset( $result['supported_api_versions'] ) ? array_map( 'strval', (array) $result['supported_api_versions'] ) : $state['supported_versions'];

@@ -47,6 +47,8 @@ class SAMOMIND_Run {
 		// Admin interface.
 		$admin = new SAMOMIND_Admin();
 
+		( new SAMOMIND_Details_Admin() )->register_hooks();
+
 		// AJAX handler (logged-in admins only).
 		add_action( 'wp_ajax_samomind_sync_progress', array( $admin, 'ajax_sync_progress' ) );
 		add_action( 'wp_ajax_samomind_dismiss_notice', array( $admin, 'ajax_dismiss_notice' ) );
@@ -100,6 +102,7 @@ class SAMOMIND_Run {
 		add_action( SAMOMIND_Scheduler::HOURLY_HOOK, array( $sync, 'on_hourly' ) );
 		add_action( 'init', array( $sync, 'maybe_resend_products' ), 20 );
 		add_action( 'init', array( $sync, 'maybe_resend_catalog' ), 21 );
+		add_action( 'init', array( $sync, 'maybe_resend_details' ), 22 );
 		// A quantity pricing plugin's shop-wide rules change every product's tiers.
 		foreach ( SAMOMIND_Catalog_Tiers::OPTION_KEYS as $samomind_tier_option ) {
 			add_action( 'update_option_' . $samomind_tier_option, array( $sync, 'on_global_tiers_changed' ) );

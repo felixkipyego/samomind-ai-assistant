@@ -116,6 +116,15 @@ if ( ! class_exists( 'SamoMind_AI_Assistant' ) ) :
 		public $catalog;
 
 		/**
+		 * SAMOMIND product and page details (0.5.0).
+		 *
+		 * @access  public
+		 * @since   0.5.0
+		 * @var     object|SAMOMIND_Details
+		 */
+		public $details;
+
+		/**
 		 * SAMOMIND sync object.
 		 *
 		 * @access  public
@@ -173,6 +182,7 @@ if ( ! class_exists( 'SamoMind_AI_Assistant' ) ) :
 				self::$instance->sync           = new SAMOMIND_Sync();
 				self::$instance->orders         = new SAMOMIND_Orders_Settings();
 				self::$instance->catalog        = new SAMOMIND_Catalog();
+				self::$instance->details        = new SAMOMIND_Details();
 				self::$instance->plugin_connect = new SAMOMIND_Plugin_Connect();
 
 				// Fire the plugin logic.
@@ -217,6 +227,9 @@ if ( ! class_exists( 'SamoMind_AI_Assistant' ) ) :
 			}
 			foreach ( array( '', '-tiers', '-product', '-rest' ) as $samomind_catalog_part ) {
 				require_once SAMOMIND_PLUGIN_DIR . 'core/includes/classes/class-samomind-catalog' . $samomind_catalog_part . '.php';
+			}
+			foreach ( array( '-rules', '-discovery', '', '-admin' ) as $samomind_details_part ) {
+				require_once SAMOMIND_PLUGIN_DIR . 'core/includes/classes/class-samomind-details' . $samomind_details_part . '.php';
 			}
 			require_once SAMOMIND_PLUGIN_DIR . 'core/includes/classes/class-samomind-admin.php';
 			require_once SAMOMIND_PLUGIN_DIR . 'core/includes/classes/class-samomind-cli.php';

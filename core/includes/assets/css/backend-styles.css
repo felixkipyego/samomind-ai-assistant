@@ -89,3 +89,11 @@
 	margin: 0 0 8px 20px;
 	list-style: decimal;
 }
+
+/* ---- Details screen ---- */
+.samomind-card .wp-list-table { margin-top: 12px; }
+.samomind-card .wp-list-table td,
+.samomind-card .wp-list-table th { vertical-align: top; }
+.samomind-card .samomind-off td { color: #787c82; }
+.samomind-card .samomind-badge { margin-left: 4px; }
+.samomind-card details ul { margin-left: 18px; list-style: disc; }

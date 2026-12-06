@@ -315,6 +315,17 @@ class SAMOMIND_Content {
 			}
 		}
 
+		// Details and tabs, only after Samomind said it takes them (docs/CATALOG_CONTRACT.md, details v1).
+		if ( SAMOMIND()->details->is_accepted() ) {
+			$extra = SAMOMIND()->details->build( $post, isset( $data['content_html'] ) ? (string) $data['content_html'] : '' );
+			if ( ! empty( $extra['details'] ) ) {
+				$document['details'] = $extra['details'];
+			}
+			if ( ! empty( $extra['tabs'] ) ) {
+				$document['tabs'] = $this->tabs_within_allowance( $extra['tabs'], $document['text'], (int) $max_text_chars );
+			}
+		}
+
 		SAMOMIND()->builders->note_quality(
 			$post->ID,
 			$data['builder'],
@@ -322,6 +333,31 @@ class SAMOMIND_Content {
 		);
 
 		return $document;
+	}
+
+	/**
+	 * Keep the tabs inside what is left of the document's text allowance:
+	 * the text and every tab together stay within it, and the last tab is
+	 * cut first (the API drops them the same way).
+	 *
+	 * @since   0.5.0
+	 * @param   array  $tabs            Tabs with title and text.
+	 * @param   string $text            The document's own text.
+	 * @param   int    $max_text_chars  The API's text limit.
+	 * @return  array
+	 */
+	private function tabs_within_allowance( array $tabs, $text, $max_text_chars ) {
+		$room = max( 0, $max_text_chars - mb_strlen( (string) $text, 'UTF-8' ) );
+		$kept = array();
+		foreach ( $tabs as $tab ) {
+			$length = mb_strlen( $tab['text'], 'UTF-8' );
+			if ( $length > $room ) {
+				break;
+			}
+			$room  -= $length;
+			$kept[] = $tab;
+		}
+		return $kept;
 	}
 
 	/**

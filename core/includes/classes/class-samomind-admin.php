@@ -1124,6 +1124,8 @@ class SAMOMIND_Admin {
 				</table>
 			</div>
 
+			<?php ( new SAMOMIND_Details_Admin() )->render_status_card(); ?>
+
 			<?php $this->render_incomplete_card(); ?>
 
 			<div class="samomind-card">
