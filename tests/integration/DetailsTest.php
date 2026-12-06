@@ -33,6 +33,8 @@ class DetailsTest extends SAMOMIND_Catalog_TestCase {
 		remove_all_filters( 'SAMOMIND/catalog/brand_taxonomy' );
 		remove_all_filters( 'SAMOMIND/details/item' );
 		unset( $_GET['type'], $_GET['view'], $_GET['item'], $_GET['item_id'], $_GET['checked'] );
+		// The screens set an admin screen; the next test runs on the front end.
+		set_current_screen( 'front' );
 		parent::tearDown();
 	}
 
