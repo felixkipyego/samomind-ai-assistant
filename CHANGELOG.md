@@ -3,7 +3,7 @@
 ## 0.4.2 (release candidate)
 
 Catalog fields and the live check (F-45 / F-16). Contract: docs/CATALOG_CONTRACT.md
-(SamoMind 6925135 plus Amendments A1 to A6).
+(SamoMind ebe7220 plus the plugin-side rules A1, A4, A5 and A6).
 
 - New: a `catalog` part on each product document, `catalog_shop` and
   `capabilities.catalog` on connect and check-in. All of it is sent only

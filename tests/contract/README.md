@@ -71,8 +71,7 @@ in a way that is not meant, the git diff shows it.
   catalog part, `catalog_shop` and `capabilities.catalog`.
 - `examples/samomind-to-plugin/shop-catalog-live*.json` and
   `examples/catalog/catalog-live.json`: the live check request and its signed answer.
-- The backend has no catalog models at SamoMind 6925135, so `validate.py`
-  answers PENDING for those files and checks them against the contract text
-  in `docs/CATALOG_CONTRACT.md` only. When the backend ships the models
-  (golive's Phase B), export `docs` and `backend` with `git archive <sha>`
-  and run `make_requests.py` and `validate.py` again. A FAIL then is a mismatch.
+- From SamoMind ebe7220 the backend has the catalog models, so `validate.py`
+  checks these files against them. Export `docs` and `backend` with
+  `git archive <sha>` and run `make_requests.py` and `validate.py` again for
+  each new SamoMind commit. A FAIL is a mismatch.

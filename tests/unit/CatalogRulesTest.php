@@ -52,6 +52,22 @@ class CatalogRulesTest extends SAMOMIND_TestCase {
 		$this->assertSame( 'smck_943144724991', SAMOMIND_Catalog_Rest::key_id( $key ) );
 	}
 
+	public function test_samominds_published_test_vector_is_reproduced_byte_for_byte() {
+		// From SamoMind docs/design/F-45-plugin-0.4.2-contract.md at ebe7220 (a fake secret).
+		$key = SAMOMIND_Catalog_Rest::derive_key( 'test-vector-ingest-secret-not-real' );
+		$this->assertSame( 'd2aa4b2029c02c5349469f1a7fda3deee6ce5bc5acb102e2718228b5271b662f', bin2hex( $key ) );
+		$this->assertSame( 'smck_6cbfcb61bb08', SAMOMIND_Catalog_Rest::key_id( $key ) );
+
+		$nonce   = '0123456789abcdef0123456789abcdef';
+		$message = SAMOMIND_Catalog_Rest::canonical( '1796400000', 'smck_6cbfcb61bb08', $nonce, '/wp-json/samomind/v1/catalog/live', '{"ids":["101","102"]}' );
+		$this->assertSame(
+			"samomind-catalog-v1\n1796400000\nsmck_6cbfcb61bb08\n0123456789abcdef0123456789abcdef\nPOST /wp-json/samomind/v1/catalog/live\n{\"ids\":[\"101\",\"102\"]}",
+			$message
+		);
+		$this->assertSame( 'v1=009bcaaf338c04066f393352c7c93431d03eb33bce3451423175a95d6854a1b2', SAMOMIND_Catalog_Rest::sign( $key, $message ) );
+		$this->assertSame( 'v1=699aa3c371f62a8a28e7b6aa9c4737a90f64b92968d079685f6417e3023f4aaa', SAMOMIND_Catalog_Rest::sign_response( $key, $nonce, 200, '{"items":[]}' ) );
+	}
+
 	public function test_without_a_secret_there_is_no_key() {
 		$this->assertSame( '', SAMOMIND_Catalog_Rest::derive_key( '' ) );
 	}

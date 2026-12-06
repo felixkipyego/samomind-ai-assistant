@@ -1,4 +1,4 @@
-> Copy of SamoMind docs/design/F-45-plugin-0.4.2-contract.md (SamoMind origin/main at 6925135). Do not edit above the Amendments section: change it in SamoMind and copy it again. When SamoMind's copy contains the amendments, copy it again and drop the Amendments section.
+> Copy of SamoMind docs/design/F-45-plugin-0.4.2-contract.md at ebe72208ccabefb7873ce404f5b2e47fffec6de3 (SamoMind main, tree d6b3475). Do not edit above the "Plugin-side rules" section: change it in SamoMind and copy it again. When SamoMind's copy contains these rules, copy it again and drop the section below.
 
 # F-45 plugin 0.4.2 contract (catalog fields and the live check)
 
@@ -56,7 +56,7 @@ Request level, beside `source_id`, `documents` and `sync_cursor`:
 
 - `symbol_pos` is one of `left`, `right`, `left_space`, `right_space` (WooCommerce `woocommerce_currency_pos`).
 - `tax_display` is `incl`, `excl` or `unknown` (`woocommerce_tax_display_shop`). It says how the shop displays prices.
-- `search_url_template` is https, the same host as the shop, and contains `{q}` exactly once. The backend URL-encodes the query. Without it the "See all on the shop" link is hidden.
+- `search_url_template` is WooCommerce's default product search, `{home_url}/?s={q}&post_type=product`, sent by the plugin. It is https, the same host as the shop, and contains `{q}` exactly once. The backend fills `{q}` URL-encoded. Without it the "See all on the shop" link is hidden.
 - The same object is sent as the top-level `catalog_shop` of the connect and check-in requests too (not inside `capabilities`).
 
 Document level, for a product document (`kind: "product"`):
@@ -129,7 +129,7 @@ Field rules:
 | `options` | The variation options with their values, in the shop's order (what the sizes grid shows). |
 | `variants[].url` | The variant URL (the product URL with the attribute query), https, same host. |
 | `variants[].options` | One value per option name. |
-| `qty_rules` | `min` (default 1), `max` (`null` = none), `step` (default 1). Read from WooCommerce itself (`min_qty` and `max_qty` of the variation data) and, when installed, the official "Min/Max Quantities" extension. Which of these to read in v1 is Open question 2 (section 22). |
+| `qty_rules` | `min` (default 1), `max` (`null` = none), `step` (default 1). The plugin reads `min` and `step` (`multiple_of`) the way the WooCommerce Store API computes them, through `Automattic\WooCommerce\StoreApi\Utilities\QuantityLimits` (`get_add_to_cart_limits`), for each product and each variation. `max` is sent ONLY when it comes from a real rule (sold individually, or a min/max plugin), never when it is the stock level or the 9999 default. A value that cannot be read reliably is not sent: `qty_rules` is `null` for that product or variant, and `null` means no pack-size card. The plugin session confirms the exact calls in WooCommerce's own code. |
 | `breaks` | `null` when the product has no quantity pricing the plugin can read. `method` is `whole_order` (all units at the band's price) or `per_band` (each band priced separately). `bands` are sorted, start at 1, do not overlap, the last has `to: null`. Percentage tiers are converted to unit prices by the plugin (rounded to the shop's decimals). Role-only, wholesale and customer tiers are dropped. |
 | `variants[].breaks` | Same shape as `breaks`, for a variant that has its own. When a variant has none, the product's `breaks` apply. |
 | `pricing_plugin` | As in the capabilities object. |
@@ -209,7 +209,30 @@ One new signed endpoint, copied from the orders pattern (`class-samomind-orders-
 
 `found: false` or `visible: false` means the product is gone or hidden: the backend drops it from the list and corrects the count. The shop clamps the id count to its own ceiling (10).
 
-The key (proposed, `P3`): the live-check key is derived, not pasted. `key = HMAC-SHA256(ingest_secret, "samomind-catalog-live-v1")`, and the key id is `smck_` plus the first 12 hex characters of `SHA-256(key)`. Both sides can compute it, the label separates it from ingest signing, and a leaked live key reveals only public data. How the backend stores the ingest secret is NOT CONFIRMED in this design (the push signing reads it to verify, `push.py:198-221`): if it is stored only as a hash, the fallback is that the backend issues a separate random live secret in the connect and check-in response (over the same TLS channel, signed), once per source, stored encrypted like other secrets. Phase B decides after reading the key storage.
+The key (settled, `P3`): the live-check key is derived, not pasted. `key = HMAC-SHA256(ingest_secret, "samomind-catalog-live-v1")`, and the key id is `smck_` plus the first 12 hex characters of `SHA-256(key)`. Both sides can compute it, the label separates it from ingest signing, and a leaked live key reveals only public data. The backend reads the ingest secret, which it stores encrypted (the push signing reads it the same way to verify, `push.py` `_StoredKey.secret`). There is no fallback and no separate live secret. The key is the raw 32 bytes of the HMAC digest (not its hex text): the plugin computes `hash_hmac('sha256', 'samomind-catalog-live-v1', $ingest_secret, true)` and uses those raw bytes as the HMAC key for the request and response signatures; the key id hashes the same raw bytes.
+
+The exact recipe (Felix, 5 Dec; both sides implement it the same way):
+
+- `key_raw = HMAC-SHA256(key = the ingest secret as UTF-8 bytes, message = "samomind-catalog-live-v1" as UTF-8 bytes)`, 32 raw bytes (PHP: `hash_hmac('sha256', 'samomind-catalog-live-v1', $ingest_secret, true)`).
+- `key_id = "smck_" + the first 12 lowercase hex characters of SHA-256(key_raw)`.
+- Request and response signatures are `"v1=" + lowercase hex HMAC-SHA256(key = key_raw, message = the signed message above)`.
+
+Test vector (a fake ingest secret, never a real one). The plugin tests against the same values, and `backend/tests/test_catalog_live_check.py` reproduces them:
+
+```
+ingest_secret   = test-vector-ingest-secret-not-real
+key_raw (hex)   = d2aa4b2029c02c5349469f1a7fda3deee6ce5bc5acb102e2718228b5271b662f
+key_id          = smck_6cbfcb61bb08
+timestamp       = 1796400000
+nonce           = 0123456789abcdef0123456789abcdef
+path            = /wp-json/samomind/v1/catalog/live
+body            = {"ids":["101","102"]}
+request message = "samomind-catalog-v1\n1796400000\nsmck_6cbfcb61bb08\n0123456789abcdef0123456789abcdef\nPOST /wp-json/samomind/v1/catalog/live\n" + body
+request sig     = v1=009bcaaf338c04066f393352c7c93431d03eb33bce3451423175a95d6854a1b2
+response (nonce above, status 200, body {"items":[]}) sig
+                = v1=699aa3c371f62a8a28e7b6aa9c4737a90f64b92968d079685f6417e3023f4aaa
+```
+
 
 ### 5.8 The 0.4.1 leftover: `on_post_types_updated`
 
@@ -219,7 +242,9 @@ Today it is not cursor based: for each unticked type it loads every published id
 
 The plugin's `tests/contract` validates its requests against `docs/openapi.json`. Phase B adds `catalog_shop`, `catalog` (as an object with documented properties), the new response fields and the live-check request and response shapes to the OpenAPI document (`make openapi`). The additive check must pass: all changes are new keys (`backend/scripts/check_openapi_additive.py`).
 
-## Amendments (Felix, 5 Dec 2026)
+## Plugin-side rules (Felix, 5 Dec 2026), not yet in SamoMind's file
+
+A1 is kept because two parts differ from SamoMind's text (see the last two bullets). A2, A2a and A3 are now in SamoMind's file and were dropped. A4, A5 and A6 are not in SamoMind's file.
 
 A1. Quantity rules (replaces the qty_rules row of 5.3; settles open question 2):
   - Read each product's and each variation's minimum and step (multiple_of) the way WooCommerce's own Store API computes them: Automattic\WooCommerce\StoreApi\Utilities\QuantityLimits, get_add_to_cart_limits(). That covers any min/max plugin that uses WooCommerce's quantity filters, the official Min/Max Quantities extension included.
@@ -227,22 +252,6 @@ A1. Quantity rules (replaces the qty_rules row of 5.3; settles open question 2):
   - "No stock quantities in v1" must hold: no field, however named, may reveal a stock count.
   - If QuantityLimits is not available (older WooCommerce), or a value cannot be read reliably, send `qty_rules: {"min": 1, "max": null, "step": 1}` only when you know there are no rules. Otherwise send no `qty_rules` for that product.
   - Confirm all of this in WooCommerce's own code, and cite file:line in your report.
-
-A2. The live-check key (5.7) is DERIVED only. Remove the fallback branch:
-  - key = HMAC-SHA256(ingest_secret, "samomind-catalog-live-v1");
-  - key id = "smck_" + the first 12 hex characters of SHA-256(key).
-  The backend reads the ingest secret to verify push signatures (SamoMind push.py, _StoredKey.secret, stored encrypted), so it computes the same key. The owner pastes nothing.
-
-A2a. The exact key recipe (Felix, 5 Dec 2026):
-  $key_raw = hash_hmac( 'sha256', 'samomind-catalog-live-v1', $ingest_secret, true );   // 32 raw bytes; key = the ingest secret as stored, data = the label
-  $key_id  = 'smck_' . substr( hash( 'sha256', $key_raw ), 0, 12 );                     // lowercase hex
-  Signatures: 'v1=' . hash_hmac( 'sha256', $signed_message, $key_raw )                  // lowercase hex; messages exactly as 5.7
-  Never log or print $key_raw or the ingest secret.
-
-A3. search_url_template:
-  - the value is {home_url}/?s={q}&post_type=product;
-  - {q} appears exactly once, and the backend fills it URL-encoded;
-  - send it only when home_url is https. The backend checks the host matches.
 
 A4. EVERY new field is sent only after an advertisement. This applies to `catalog`, `catalog_shop` and `capabilities.catalog`, in pushes, connect and check-in alike. This is how 5.2 rule 2 reads for every field.
   - The first connect after install never carries them.
