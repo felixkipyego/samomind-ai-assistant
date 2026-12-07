@@ -688,7 +688,13 @@ class SAMOMIND_Details_Admin {
 				$rows[] = array(
 					'cb'       => '',
 					'list'     => $label,
-					'products' => esc_html__( 'No products use it yet', 'samomind-ai-assistant' ),
+					'products' => esc_html(
+						$product ? __( 'No products use it yet', 'samomind-ai-assistant' ) : sprintf(
+							/* translators: %s: the type, for example posts */
+							__( 'No %s use it yet', 'samomind-ai-assistant' ),
+							strtolower( $info['label'] )
+						)
+					),
 					'examples' => '',
 					'use'      => '',
 					'class'    => 'samomind-off',
@@ -1108,7 +1114,7 @@ class SAMOMIND_Details_Admin {
 			&rsaquo; <?php esc_html_e( 'Preview', 'samomind-ai-assistant' ); ?>
 		</p>
 		<h2><?php echo esc_html( sprintf( /* translators: %s: product or item */ __( 'What we send for one %s', 'samomind-ai-assistant' ), $noun ) ); ?></h2>
-		<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+		<form method="get" class="samomind-preview-form" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
 			<input type="hidden" name="page" value="<?php echo esc_attr( self::PAGE ); ?>">
 			<input type="hidden" name="view" value="preview">
 			<input type="hidden" name="type" value="<?php echo esc_attr( $type ); ?>">

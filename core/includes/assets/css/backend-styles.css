@@ -99,3 +99,7 @@
 .samomind-card details ul { margin-left: 18px; list-style: disc; }
 .samomind-card .wp-list-table .column-cb { width: 4em; }
 .samomind-admin-wrap p.submit .button-link { margin-left: 12px; line-height: 30px; vertical-align: middle; }
+@media (max-width: 782px) {
+  .samomind-admin-wrap p.submit .button-link { display: block; margin: 12px 0 0; line-height: 1.4; }
+}
+.samomind-preview-form .description { margin-left: 8px; }

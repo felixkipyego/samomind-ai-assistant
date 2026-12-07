@@ -634,6 +634,14 @@ class DetailsTest extends SAMOMIND_Catalog_TestCase {
 		$this->assertStringNotContainsString( 'Brand comes from', $html );
 	}
 
+	public function test_an_unused_list_on_the_posts_tab_says_posts_not_products() {
+		$this->as_admin();
+		$this->discover();
+		$html = $this->page_output( array( 'type' => 'post' ) );
+		$this->assertStringContainsString( 'No posts use it yet', $html );
+		$this->assertStringNotContainsString( 'No products use it yet', $html );
+	}
+
 	public function test_the_details_screen_with_no_synced_types_says_so() {
 		$this->as_admin();
 		add_filter( 'SAMOMIND/content/post_types', '__return_empty_array', 99 );
