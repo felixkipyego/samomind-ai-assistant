@@ -2,7 +2,7 @@
 Contributors: samomind, kipyegofelix
 Tags: ai chatbot, chatbot, woocommerce, order tracking, customer support
 Requires at least: 6.4
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 0.5.0
 License: GPL-2.0-or-later
@@ -23,6 +23,7 @@ The plugin connects this site to your Samomind account. Your public pages, posts
 * Pages, posts and WooCommerce products by default; public custom post types if you tick them.
 * Daily check-in and reconcile, so Samomind and the site stay in step.
 * Runs in the background on Action Scheduler (with WooCommerce) or WP-Cron.
+* Samomind > Details: choose which lists, custom fields and product page tabs are sent for each item, with a preview for one product or page.
 * Optional: adds the Samomind chat widget to every page. Answers about products can show product cards with a photo and the price.
 * Optional, for WooCommerce 8.2 or newer: customers check the status of their own orders, and see all their orders, in the chat. Off until you switch it on.
 * WP-CLI: `wp samomind status|connect|disconnect|sync|reconcile|checkin`.
@@ -154,21 +155,22 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 
 == Screenshots ==
 
-1. Samomind > Settings: connect with a code, the Advanced fold for entering keys by hand, the content types that are synced and the chat widget switch.
-2. The content types list and the sync status, with the number of items kept in step with Samomind.
-3. The chat widget's welcome screen on a live site, with suggested questions.
-4. An answer from the chat widget, with a link to the source page.
-5. The chat widget on a phone-sized screen.
-6. Order status in the chat: the opt-in, the order-data terms, the orders key and what the assistant may say.
+1. Samomind > Settings: connect with a one-time code, choose what is synced and switch on the chat widget.
+2. Samomind > Details: choose which lists, fields and product tabs are sent, with a preview for one item.
+3. Samomind > Status: the connection, the sync and the product details.
+4. The chat widget's welcome screen, with suggested questions.
+5. An answer with product cards and a link to the source page.
+6. The chat widget on a phone.
+7. Order status in the chat: the opt-in, the order-data terms, the orders key and what the assistant may say.
 
 == Changelog ==
 
 = 0.5.0 =
-* New: add to cart in the chat. After the Samomind service accepts it, the plugin tells Samomind the addresses of your cart and checkout pages and whether the WooCommerce Store API is ready. Samomind > Status shows "Add to cart in the chat: ready" or what to fix.
-* New: on the page of a single item, the chat widget knows which item it is.
+* New: prepares Add to cart in the chat. Once the Samomind service supports it, the plugin tells Samomind the addresses of your cart and checkout pages and whether the WooCommerce Store API is ready. Samomind > Status then shows "Add to cart in the chat: ready" or what to fix.
+* New: on the page of a single item, the chat widget's script tag names that item, so the Samomind service can tell which item the customer is looking at.
 * Fixed: lists of features and option tables in descriptions are sent as text, not as filters. Real specifications such as "Nominal Energy: 16 kWh" are still filters.
 * Fixed: the Details screen's Save button now has the same space above it as other WordPress screens, and the note under it shows on every tab.
-* New: Samomind > Details. Choose which lists, fields and product page tabs the assistant may use, besides the text. They can become filters, so customers can ask for "Deye batteries under 100,000". Fields from known field plugins are on by default. Fields we could not identify stay off until you turn them on. Private fields, such as cost of goods, are never sent. A preview shows what is sent for one product or page.
+* New: Samomind > Details. Choose which lists, fields and product page tabs the assistant may use, besides the text. Each can be sent as a filter or as text. Fields from known field plugins are on by default. Fields we could not identify stay off until you turn them on. Private fields, such as cost of goods, are never sent. A preview shows what is sent for one product or page.
 * New: specification tables. Two-column tables in product descriptions and tabs are read as name and value pairs.
 * New: the text of the product page tabs a visitor sees is sent, except Reviews.
 * New: every product category, with its parent categories, is sent, not only one.
