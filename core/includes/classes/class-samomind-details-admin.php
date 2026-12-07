@@ -1196,7 +1196,7 @@ class SAMOMIND_Details_Admin {
 			return;
 		}
 		foreach ( $this->types() as $type ) {
-			add_meta_box( 'samomind-details', __( 'Samomind', 'samomind-ai-assistant' ), array( $this, 'render_meta_box' ), $type, 'side', 'high' );
+			add_meta_box( 'samomind-details', __( 'Samomind', 'samomind-ai-assistant' ), array( $this, 'render_meta_box' ), $type, 'side', 'core' );
 		}
 	}
 
