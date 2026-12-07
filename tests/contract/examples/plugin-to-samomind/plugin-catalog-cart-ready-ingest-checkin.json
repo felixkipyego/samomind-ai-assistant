@@ -1,0 +1,15 @@
+{
+    "message": "plugin-catalog-cart-ready-ingest-checkin",
+    "direction": "plugin to Samomind",
+    "path": "/api/v1/ingest/checkin",
+    "secret": "smik_ContractFixtureIngestSecret000000000000",
+    "headers": {
+        "X-SamoMind-API-Version": "1",
+        "X-SamoMind-Key-Id": "5a1c7e2b-9d3f-4b8a-8c6d-1e2f3a4b5c6d",
+        "X-SamoMind-Timestamp": "1796622842",
+        "Idempotency-Key": "checkin-27b9d1d6-b62e-4663-819d-839bbd96274b",
+        "X-SamoMind-Signature": "v1=137b616f8201c0c0ec49a18baa4b70b564a8b97f1b38582867460181f8c484c0",
+        "Content-Type": "application/json"
+    },
+    "body_raw": "{\"source_id\":\"8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f\",\"connector_version\":\"0.5.0\",\"platform_version\":\"7.1.5\",\"capabilities\":{\"cart\":{\"api\":1,\"platform\":\"woocommerce\",\"add_to_cart\":true,\"cart_url\":\"https://shop.example/cart/\",\"checkout_url\":\"https://shop.example/checkout/\",\"store_api_url\":\"https://shop.example/wp-json/wc/store/v1/\"}}}"
+}

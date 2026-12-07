@@ -252,4 +252,80 @@ class DetailsRulesTest extends SAMOMIND_TestCase {
 		$long = SAMOMIND_Details_Rules::category_paths( array( range( 1, 14 ) ) );
 		$this->assertCount( 10, $long[0] );
 	}
+
+	// ---- feature lists are text, not filters ----------------------------------------------
+
+	private function uses( $html ) {
+		$rows  = SAMOMIND_Details_Rules::parse_tables( $html, '' );
+		$flags = SAMOMIND_Details_Rules::filter_flags( $rows );
+		$out   = array();
+		foreach ( $rows as $key => $row ) {
+			$out[ $row['name'] ] = $flags[ $key ] ? 'filter' : 'text';
+		}
+		return $out;
+	}
+
+	public function test_a_numbered_feature_list_is_all_text() {
+		$html = '<table><tr><td>1. LCD display</td><td>Yes</td></tr><tr><td>2. Remote monitoring</td><td>Wi-Fi</td></tr><tr><td>3) Surge protection</td><td>Type II</td></tr><tr><td>Weight</td><td>12 kg</td></tr></table>';
+		$this->assertSame( array( '1. LCD display' => 'text', '2. Remote monitoring' => 'text', '3) Surge protection' => 'text', 'Weight' => 'text' ), $this->uses( $html ), 'Most rows are list lines, so the whole table is text.' );
+	}
+
+	public function test_an_options_and_prices_table_is_text() {
+		$html = '<table><tr><td>150 Liters</td><td>KES 45,000</td></tr><tr><td>200 Liters</td><td>KES 52,000</td></tr><tr><td>300 Liters</td><td>KES 68,000</td></tr></table>';
+		$this->assertSame( array( '150 Liters' => 'text', '200 Liters' => 'text', '300 Liters' => 'text' ), $this->uses( $html ) );
+	}
+
+	public function test_a_real_spec_table_stays_a_filter_table() {
+		$html = '<table><tr><td>Nominal Energy</td><td>16 kWh</td></tr><tr><td>Rated Power</td><td>5 kW</td></tr><tr><td>Phase</td><td>Single</td></tr></table>';
+		$this->assertSame( array( 'Nominal Energy' => 'filter', 'Rated Power' => 'filter', 'Phase' => 'filter' ), $this->uses( $html ) );
+	}
+
+	public function test_in_a_mixed_table_only_the_list_like_rows_become_text() {
+		$html = '<table><tr><td>Nominal Energy</td><td>16 kWh</td></tr><tr><td>Rated Power</td><td>5 kW</td></tr><tr><td>Phase</td><td>Single</td></tr><tr><td>2x RS422 RJ45 socket</td><td>Included</td></tr><tr><td>Communication interfaces for the monitoring and control system</td><td>RS485</td></tr></table>';
+		$this->assertSame( array( 'Nominal Energy' => 'filter', 'Rated Power' => 'filter', 'Phase' => 'filter', '2x RS422 RJ45 socket' => 'text', 'Communication interfaces for the monitoring and control system' => 'text' ), $this->uses( $html ) );
+	}
+
+	public function test_a_long_value_makes_the_row_text() {
+		$long = 'Suitable for homes, shops and small offices that need steady power during the long evening hours';
+		$this->assertSame( array( 'Use' => 'text', 'Phase' => 'filter', 'Colour' => 'filter' ), $this->uses( '<table><tr><td>Use</td><td>' . $long . '</td></tr><tr><td>Phase</td><td>Single</td></tr><tr><td>Colour</td><td>Black</td></tr></table>' ) );
+		$this->assertSame( array( 'Inputs' => 'text', 'Phase' => 'filter', 'Colour' => 'filter' ), $this->uses( '<table><tr><td>Inputs</td><td>6 inputs and 4 digital inputs/outputs with relay switching and a long cable</td></tr><tr><td>Phase</td><td>Single</td></tr><tr><td>Colour</td><td>Black</td></tr></table>' ) );
+	}
+
+	public function test_tablepress_markup_is_judged_the_same_way() {
+		$list = '<table id="tablepress-9" class="tablepress"><thead><tr><th>Feature</th><th>Detail</th></tr></thead><tbody><tr><td class="column-1">&bull; Fast charging</td><td class="column-2">Yes</td></tr><tr><td class="column-1">&bull; Quiet fan</td><td class="column-2">Yes</td></tr><tr><td class="column-1">Warranty</td><td class="column-2">5 years</td></tr></tbody></table>';
+		$uses = $this->uses( $list );
+		$this->assertContains( 'text', $uses );
+		$this->assertSame( 'text', $uses['Warranty'], 'A feature table is all text.' );
+		$spec = '<table id="tablepress-2" class="tablepress"><thead><tr><th>Specification</th><th>Value</th></tr></thead><tbody><tr><td class="column-1">Max Power</td><td class="column-2">8 kW</td></tr><tr><td class="column-1">IP rating</td><td class="column-2">IP65</td></tr></tbody></table>';
+		$this->assertSame( array( 'Max Power' => 'filter', 'IP rating' => 'filter' ), $this->uses( $spec ) );
+	}
+
+	public function test_each_table_is_judged_on_its_own() {
+		$html = '<table><tr><td>1. Feature</td><td>x</td></tr><tr><td>2. Feature</td><td>y</td></tr></table><table><tr><td>Voltage</td><td>48 V</td></tr><tr><td>Colour</td><td>Black</td></tr></table>';
+		$this->assertSame( array( '1. Feature' => 'text', '2. Feature' => 'text', 'Voltage' => 'filter', 'Colour' => 'filter' ), $this->uses( $html ) );
+	}
+
+	/**
+	 * @dataProvider feature_names
+	 */
+	public function test_names_that_read_like_list_lines( $name, $expected ) {
+		$this->assertSame( $expected, SAMOMIND_Details_Rules::is_feature_row( $name, 'Yes' ), $name );
+	}
+
+	public function feature_names() {
+		return array(
+			array( '1. LCD display', true ),
+			array( '2) Remote', true ),
+			array( '- Bullet', true ),
+			array( '* Star', true ),
+			array( "\u{2022} Dot", true ),
+			array( '150 Liters', true ),
+			array( '2x 10A', true ),
+			array( 'Six words are in this', false ),
+			array( 'This name has far more than six words in it', true ),
+			array( 'Nominal Energy', false ),
+			array( 'Rated Power', false ),
+			array( 'Phase', false ),
+		);
+	}
 }

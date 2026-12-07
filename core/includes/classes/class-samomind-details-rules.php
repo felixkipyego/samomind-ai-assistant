@@ -250,8 +250,9 @@ class SAMOMIND_Details_Rules {
 			return array();
 		}
 
-		$root = $dom->getElementsByTagName( 'div' )->item( 0 );
-		$rows = array();
+		$root  = $dom->getElementsByTagName( 'div' )->item( 0 );
+		$rows  = array();
+		$index = 0;
 		foreach ( iterator_to_array( $dom->getElementsByTagName( 'table' ) ) as $table ) {
 			if ( count( $rows ) >= $limit ) {
 				break;
@@ -259,7 +260,11 @@ class SAMOMIND_Details_Rules {
 			if ( self::is_nested( $table ) || 0 < $table->getElementsByTagName( 'table' )->length ) {
 				continue;
 			}
-			$rows = array_merge( $rows, self::table_rows( $table, $fallback, $root ) );
+			foreach ( self::table_rows( $table, $fallback, $root ) as $row ) {
+				$row['table'] = $index;
+				$rows[]       = $row;
+			}
+			++$index;
 		}
 		return array_slice( $rows, 0, $limit );
 	}
@@ -411,6 +416,57 @@ class SAMOMIND_Details_Rules {
 			}
 		}
 		return '';
+	}
+
+	/**
+	 * Whether a row of a table reads like a line of a feature list or an
+	 * option list rather than a specification to filter by: its name starts
+	 * with a digit or a list marker, is long, or is mostly a number with a
+	 * unit, or its value is long.
+	 *
+	 * @param   string $name   Row name.
+	 * @param   string $value  Row value.
+	 * @return  bool
+	 */
+	public static function is_feature_row( $name, $value ) {
+		$name  = trim( (string) $name );
+		$value = trim( (string) $value );
+		if ( 1 === preg_match( '/^[\d\x{2022}\x{00B7}\x{25CF}\x{25AA}\x{2023}\x{25E6}\-\*\x{2013}]/u', $name ) ) {
+			return true;
+		}
+		if ( mb_strlen( $name, 'UTF-8' ) > 40 || count( preg_split( '/\s+/u', $name, -1, PREG_SPLIT_NO_EMPTY ) ) > 6 ) {
+			return true;
+		}
+		$digits = preg_match_all( '/\d/', $name );
+		if ( $digits > 0 && $digits >= 0.3 * mb_strlen( $name, 'UTF-8' ) ) {
+			return true;
+		}
+		return mb_strlen( $value, 'UTF-8' ) > 60 || count( preg_split( '/\s+/u', $value, -1, PREG_SPLIT_NO_EMPTY ) ) > 10;
+	}
+
+	/**
+	 * Which rows of the parsed tables may be filters. A row that reads like a
+	 * feature list line is text. A table where most rows read that way is a
+	 * feature list, and all its rows are text.
+	 *
+	 * @param   array[] $rows  Rows from parse_tables(), each with a table index.
+	 * @return  bool[]  Same keys; true where the row may be a filter.
+	 */
+	public static function filter_flags( array $rows ) {
+		$total   = array();
+		$feature = array();
+		foreach ( $rows as $key => $row ) {
+			$table             = isset( $row['table'] ) ? $row['table'] : 0;
+			$total[ $table ]   = ( isset( $total[ $table ] ) ? $total[ $table ] : 0 ) + 1;
+			$feature[ $table ] = ( isset( $feature[ $table ] ) ? $feature[ $table ] : 0 ) + ( self::is_feature_row( $row['name'], $row['value'] ) ? 1 : 0 );
+		}
+		$flags = array();
+		foreach ( $rows as $key => $row ) {
+			$table         = isset( $row['table'] ) ? $row['table'] : 0;
+			$whole         = $feature[ $table ] * 2 > $total[ $table ];
+			$flags[ $key ] = ! $whole && ! self::is_feature_row( $row['name'], $row['value'] );
+		}
+		return $flags;
 	}
 
 	/**

@@ -48,11 +48,19 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 	 */
 	private $accepts_details = false;
 
+	/**
+	 * Whether the scripted Samomind also says "cart_v1" (add to cart in the chat).
+	 *
+	 * @var bool
+	 */
+	private $accepts_cart = false;
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->sent            = array();
 		$this->advertises      = false;
 		$this->accepts_details = false;
+		$this->accepts_cart    = false;
 		add_filter( 'pre_http_request', array( $this, 'fake_samomind' ), 20, 3 );
 		add_filter( 'woocommerce_order_number', array( $this, 'sequential_number' ), 10, 2 );
 		add_filter( 'image_downsize', array( $this, 'image_for' ), 10, 2 );
@@ -443,8 +451,8 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 				if ( $this->advertises ) {
 					$answer['catalog'] = array( 'api' => $this->accepts_details ? array( '1', 'category_paths' ) : array( '1' ), 'resend' => false );
 				}
-				if ( $this->accepts_details ) {
-					$answer['accepts'] = array( 'details_v1' );
+				if ( $this->accepts_details || $this->accepts_cart ) {
+					$answer['accepts'] = array_merge( $this->accepts_details ? array( 'details_v1' ) : array(), $this->accepts_cart ? array( 'cart_v1' ) : array() );
 				}
 				break;
 			case '/api/v1/ingest/checkin':
@@ -456,8 +464,8 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 				if ( $this->advertises ) {
 					$answer['catalog'] = array( 'api' => $this->accepts_details ? array( '1', 'category_paths' ) : array( '1' ), 'resend' => false );
 				}
-				if ( $this->accepts_details ) {
-					$answer['accepts'] = array( 'details_v1' );
+				if ( $this->accepts_details || $this->accepts_cart ) {
+					$answer['accepts'] = array_merge( $this->accepts_details ? array( 'details_v1' ) : array(), $this->accepts_cart ? array( 'cart_v1' ) : array() );
 				}
 				break;
 			case '/api/v1/ingest/documents':
@@ -809,6 +817,72 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 		foreach ( array( SAMOMIND_Catalog::OPTION, SAMOMIND_Details::OPTION, SAMOMIND_Details::STATE_OPTION, SAMOMIND_Details_Discovery::OPTION ) as $option ) {
 			delete_option( $option );
 		}
+	}
+
+	public function test_every_cart_message_the_plugin_sends() {
+		$https = function () {
+			return 'https://shop.example';
+		};
+		add_filter( 'pre_option_home', $https );
+		add_filter( 'pre_option_siteurl', $https );
+		update_option( 'samomind_api_base_url', 'https://api.samomind.com', false );
+		update_option( SAMOMIND_Orders_Settings::OPT_IN, '0', false );
+		$saved = array();
+		foreach ( array( 'woocommerce_cart_page_id', 'woocommerce_checkout_page_id' ) as $name ) {
+			$saved[ $name ] = get_option( $name );
+		}
+		foreach ( array( 'cart', 'checkout' ) as $slug ) {
+			$left = get_page_by_path( $slug );
+			if ( $left ) {
+				wp_delete_post( $left->ID, true );
+			}
+		}
+		$cart_page     = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Cart', 'post_name' => 'cart' ) );
+		$checkout_page = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Checkout', 'post_name' => 'checkout' ) );
+		update_option( 'woocommerce_cart_page_id', $cart_page );
+		update_option( 'woocommerce_checkout_page_id', $checkout_page );
+
+		// Samomind says "cart_v1" in its answers. The request after that carries the capability.
+		$this->accepts_cart = true;
+		$this->assertIsArray( SAMOMIND()->plugin_connect->connect( self::CODE ) );
+		$this->assertTrue( SAMOMIND()->cart->is_accepted() );
+		$this->sent = array();
+		$this->assertIsArray( SAMOMIND()->connection->checkin( true ) );
+		$this->keep_sent( 'plugin-catalog-cart-ready' );
+		$ready = json_decode( self::$examples['plugin-catalog-cart-ready-ingest-checkin']['body_raw'], true );
+		$this->assertSame( 'https://shop.example/', substr( $ready['capabilities']['cart']['cart_url'], 0, 21 ) );
+
+		$this->assertSame( 'https://shop.example/cart/', $ready['capabilities']['cart']['cart_url'] );
+		$this->assertSame( 'https://shop.example/checkout/', $ready['capabilities']['cart']['checkout_url'] );
+		$this->assertSame( 'https://shop.example/wp-json/wc/store/v1/', $ready['capabilities']['cart']['store_api_url'] );
+
+		// A shop whose Store API is not there: add to cart is off, with its reason.
+		$GLOBALS['wp_rest_server'] = null;
+		add_filter(
+			'rest_endpoints',
+			function ( $endpoints ) {
+				unset( $endpoints['/wc/store/v1/cart/add-item'] );
+				return $endpoints;
+			}
+		);
+		$this->assertIsArray( SAMOMIND()->connection->checkin( true ) );
+		$this->keep_sent( 'plugin-catalog-cart-no-store-api' );
+		remove_all_filters( 'rest_endpoints' );
+		$GLOBALS['wp_rest_server'] = null;
+		$off = json_decode( self::$examples['plugin-catalog-cart-no-store-api-ingest-checkin']['body_raw'], true );
+		$this->assertFalse( $off['capabilities']['cart']['add_to_cart'] );
+		$this->assertSame( 'store_api_missing', $off['capabilities']['cart']['reason'] );
+
+		$this->assertTrue( SAMOMIND()->connection->disconnect( 'admin' ) );
+		$this->sent = array();
+		foreach ( $saved as $name => $value ) {
+			update_option( $name, $value );
+		}
+		wp_delete_post( $cart_page, true );
+		wp_delete_post( $checkout_page, true );
+		remove_filter( 'pre_option_home', $https );
+		remove_filter( 'pre_option_siteurl', $https );
+		delete_option( SAMOMIND_Details::STATE_OPTION );
 	}
 
 	public function test_every_request_the_plugin_sends() {

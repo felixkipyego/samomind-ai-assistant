@@ -483,37 +483,29 @@ class SAMOMIND_Details_Admin {
 				$this->render_tabs_card( $found, $settings );
 				$this->render_tables_card( $info, $settings );
 			}
-			submit_button( __( 'Save changes', 'samomind-ai-assistant' ), 'primary', 'submit', false );
-			?>
-			<a class="button-link" href="
-			<?php
-			echo esc_url(
-				$this->page_url(
-					array(
-						'view' => 'preview',
-						'type' => $type,
-					)
+			$preview_url = $this->page_url(
+				array(
+					'view' => 'preview',
+					'type' => $type,
 				)
 			);
-			?>
-											">
-				<?php
-				echo esc_html(
-					$product ? __( 'Preview what we send for one product', 'samomind-ai-assistant' ) : __( 'Preview what we send for one item', 'samomind-ai-assistant' )
-				);
-				?>
-			</a>
-			<p class="description">
-				<?php
-				echo esc_html(
+			$link_text   = $product ? __( 'Preview what we send for one product', 'samomind-ai-assistant' ) : __( 'Preview what we send for one item', 'samomind-ai-assistant' );
+			// WordPress's own submit row: the same gap above it as on core settings screens.
+			echo '<p class="submit">';
+			submit_button( __( 'Save changes', 'samomind-ai-assistant' ), 'primary', 'submit', false );
+			printf( ' <a class="button-link" href="%1$s">%2$s</a>', esc_url( $preview_url ), esc_html( $link_text ) );
+			echo '</p>';
+			printf(
+				'<p class="description">%s</p>',
+				esc_html(
 					sprintf(
 						/* translators: %s: the type, for example products */
 						__( 'Saving sends your %s again in the background.', 'samomind-ai-assistant' ),
 						$noun
 					)
-				);
-				?>
-			</p>
+				)
+			);
+			?>
 		</form>
 		<?php
 	}

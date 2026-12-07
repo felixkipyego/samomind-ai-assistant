@@ -90,3 +90,13 @@ in a way that is not meant, the git diff shows it.
 - The signing code now lives in `app/features/catalog_search/connectors/wordpress.py`
   (imported as `live_signing`). The 0.5.0 check ran against SamoMind 2bd2e1b
   (branch track/golive): 81 PASS, 0 FAIL, 0 PENDING.
+
+## Cart v1 and the page item (0.5.0 fix-up)
+
+- `examples/cart/cart-v1.json`: the contract's own examples (a ready cart, a cart that is off,
+  the page item attribute), written by `make_requests.py`.
+- `examples/plugin-to-samomind/plugin-catalog-cart-*.json`: the check-in requests that carry
+  `capabilities.cart`, recorded by `ContractExamplesTest::test_every_cart_message_the_plugin_sends`.
+- `validate.py` checks the recorded JSON against those examples exactly. SamoMind's backend does not
+  have `capabilities.cart` yet, so those two lines are PENDING against it (the details lines pass
+  against SamoMind main 2619522).

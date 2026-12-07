@@ -151,12 +151,55 @@ class SAMOMIND_Embed {
 		// The widget posts to the shop's admin-ajax for the order nonce; given outright so it does not have to guess the folder.
 		$attributes['data-samomind-ajax-url']  = admin_url( 'admin-ajax.php' );
 		$attributes['data-samomind-rest-root'] = esc_url_raw( rest_url() );
-		$attributes['data-no-optimize']        = '1'; // LiteSpeed Cache, SiteGround Optimizer.
-		$attributes['data-noptimize']          = '1'; // Autoptimize.
-		$attributes['data-cfasync']            = 'false'; // Cloudflare Rocket Loader.
-		$attributes['data-jetpack-boost']      = 'ignore'; // Jetpack Boost.
-		$attributes['nitro-exclude']           = true; // NitroPack, a bare attribute.
+		// On the page of one item that is synced, its id, so the assistant knows what the customer is looking at (docs/CATALOG_CONTRACT.md, page item).
+		$page_item = $this->page_item();
+		if ( '' !== $page_item ) {
+			$attributes['data-samomind-page-item'] = $page_item;
+		}
+		$attributes['data-no-optimize']   = '1'; // LiteSpeed Cache, SiteGround Optimizer.
+		$attributes['data-noptimize']     = '1'; // Autoptimize.
+		$attributes['data-cfasync']       = 'false'; // Cloudflare Rocket Loader.
+		$attributes['data-jetpack-boost'] = 'ignore'; // Jetpack Boost.
+		$attributes['nitro-exclude']      = true; // NitroPack, a bare attribute.
 		return $attributes;
+	}
+
+	/**
+	 * The id of the one item this page shows, as Samomind knows it: the post id
+	 * as a string. Only for the single page of a published, public item of a
+	 * synced type that is not excluded and has no password. Never for archives,
+	 * search, the cart, checkout or account pages. It is the same for every
+	 * visitor, so a page cache stays correct.
+	 *
+	 * @since   0.5.0
+	 * @return  string  Empty when there is none.
+	 */
+	public function page_item() {
+		if ( ! is_singular() ) {
+			return '';
+		}
+		$post = get_queried_object();
+		if ( ! $post instanceof WP_Post ) {
+			return '';
+		}
+		if ( function_exists( 'is_cart' ) && ( is_cart() || is_checkout() || is_account_page() ) ) {
+			return '';
+		}
+		if ( function_exists( 'wc_get_page_id' ) && in_array( (int) $post->ID, array_filter( array( (int) wc_get_page_id( 'cart' ), (int) wc_get_page_id( 'checkout' ), (int) wc_get_page_id( 'myaccount' ) ) ), true ) ) {
+			return '';
+		}
+		$item = SAMOMIND()->content->is_eligible( $post ) ? (string) (int) $post->ID : '';
+
+		/**
+		 * Filter the id of the item this page shows. Return an empty string to
+		 * leave the attribute out.
+		 *
+		 * @since 0.5.0
+		 * @param string  $item  The post id as a string, or an empty string.
+		 * @param WP_Post $post  The post.
+		 */
+		$item = apply_filters( 'SAMOMIND/embed/page_item', $item, $post );
+		return is_string( $item ) && 1 === preg_match( '/^[A-Za-z0-9_-]{1,64}\z/', $item ) ? $item : '';
 	}
 
 	/**

@@ -183,6 +183,41 @@ def catalog_live_example() -> dict:
     }
 
 
+# ---- add to cart in the chat and the page item (docs/CATALOG_CONTRACT.md, "cart v1" and "page item") ----
+# SamoMind's models do not carry these yet, so the examples are the contract's own text, written out.
+CART_EXAMPLES = {
+    "ready": {
+        "cart": {
+            "api": 1,
+            "platform": "woocommerce",
+            "add_to_cart": True,
+            "cart_url": "https://shop.example/cart/",
+            "checkout_url": "https://shop.example/checkout/",
+            "store_api_url": "https://shop.example/wp-json/wc/store/v1/",
+        }
+    },
+    "not_ready": {
+        "cart": {
+            "api": 1,
+            "platform": "woocommerce",
+            "add_to_cart": False,
+            "reason": "store_api_missing",
+            "cart_url": "https://shop.example/cart/",
+            "checkout_url": "https://shop.example/checkout/",
+            "store_api_url": "https://shop.example/wp-json/wc/store/v1/",
+        }
+    },
+    "page_item": {"attribute": "data-samomind-page-item", "example": "1234"},
+}
+
+
+def write_cart_examples(out: pathlib.Path) -> None:
+    folder = out.parent / "cart"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "cart-v1.json").write_text(json.dumps(CART_EXAMPLES, indent=1) + "\n", encoding="utf-8")
+    print("wrote cart-v1")
+
+
 def main(out: pathlib.Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     for name, (path, model) in EXAMPLES.items():
@@ -212,7 +247,9 @@ def main(out: pathlib.Path) -> None:
         json.dumps(catalog_live_example(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     print("wrote catalog-live")
+    write_cart_examples(out)
 
 
 if __name__ == "__main__":
     main(pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "/contract/examples/samomind-to-plugin"))
+

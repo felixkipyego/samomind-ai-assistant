@@ -299,6 +299,8 @@ class SAMOMIND_Connection {
 		$payload = array_merge( $payload, SAMOMIND()->orders->payload_addition() );
 		// Catalog fields, only while Samomind advertises them (docs/CATALOG_CONTRACT.md A4).
 		$payload = SAMOMIND()->catalog->augment_request( $payload );
+		// Add to cart, only after Samomind accepted it (docs/CATALOG_CONTRACT.md, cart v1).
+		$payload = SAMOMIND()->cart->augment_request( $payload );
 
 		$result = SAMOMIND()->catalog->post( $this->client(), '/connect', $payload, SAMOMIND_Client::fresh_key( 'connect' ) );
 		// Contract 5.4: connect_conflict means "retry connect".
@@ -433,6 +435,8 @@ class SAMOMIND_Connection {
 		$payload = array_merge( $payload, SAMOMIND()->orders->payload_addition() );
 		// Catalog fields, only while Samomind advertises them (docs/CATALOG_CONTRACT.md A4).
 		$payload = SAMOMIND()->catalog->augment_request( $payload );
+		// Add to cart, only after Samomind accepted it (docs/CATALOG_CONTRACT.md, cart v1).
+		$payload = SAMOMIND()->cart->augment_request( $payload );
 		$key     = $manual
 			? SAMOMIND_Client::fresh_key( 'checkin' )
 			: SAMOMIND_Client::event_key( 'checkin', array( $state['source_id'], gmdate( 'Y-m-d-H' ) ) );

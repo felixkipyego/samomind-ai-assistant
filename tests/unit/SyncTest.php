@@ -332,6 +332,7 @@ class SyncTest extends SAMOMIND_TestCase {
 			'orders'     => new SAMOMIND_Fake_Orders(),
 			'catalog'    => new SAMOMIND_Catalog(),
 			'details'    => new SAMOMIND_Details(),
+			'cart'       => new SAMOMIND_Cart(),
 		);
 	}
 

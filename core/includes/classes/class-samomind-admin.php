@@ -1023,6 +1023,13 @@ class SAMOMIND_Admin {
 							</td>
 						</tr>
 					<?php endif; ?>
+					<?php $cart_line = $connected ? SAMOMIND()->cart->status_line() : ''; ?>
+					<?php if ( '' !== $cart_line ) : ?>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Cart', 'samomind-ai-assistant' ); ?></th>
+							<td><?php echo esc_html( $cart_line ); ?></td>
+						</tr>
+					<?php endif; ?>
 					<?php if ( $connection->is_blocked() ) : ?>
 						<?php $block = $connection->get_block(); ?>
 						<tr>

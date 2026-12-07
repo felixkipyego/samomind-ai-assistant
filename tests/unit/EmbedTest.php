@@ -71,6 +71,7 @@ class EmbedTest extends SAMOMIND_TestCase {
 		Functions\when( 'admin_url' )->justReturn( 'https://example.com/blog/wp-admin/admin-ajax.php' );
 		Functions\when( 'rest_url' )->justReturn( 'https://example.com/blog/wp-json/' );
 		Functions\when( 'esc_url_raw' )->returnArg();
+		Functions\when( 'is_singular' )->justReturn( false );
 		Functions\when( 'add_action' )->justReturn( true );
 		Functions\when( 'add_filter' )->justReturn( true );
 		unset( $GLOBALS['pagenow'] );

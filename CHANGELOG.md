@@ -22,6 +22,11 @@ A7, plus the plugin-side rules D1 to D5).
   shop's own brand list or the brand attribute, the most specific term first.
 - Changed: if a request with these fields is refused as invalid, the plugin stops
   sending them and sends that request once without them.
+- Fix-up before release: the Details footer uses WordPress's submit row and shows the note on
+  every tab; spec table rows that are feature lists, option lists or long text are sent as
+  `use` "text", not "filter"; `capabilities.cart` (cart v1) on connect and check-in after
+  `accepts` "cart_v1", with a Status line; `data-samomind-page-item` on the widget tag of a
+  single synced item. Contract: docs/CATALOG_CONTRACT.md ("Cart v1 and page item").
 
 ## 0.4.2 (release candidate)
 

@@ -98,4 +98,4 @@
 .samomind-card .samomind-badge { margin-left: 4px; }
 .samomind-card details ul { margin-left: 18px; list-style: disc; }
 .samomind-card .wp-list-table .column-cb { width: 4em; }
-.samomind-admin-wrap form > .button-link { margin-left: 12px; }
+.samomind-admin-wrap p.submit .button-link { margin-left: 12px; line-height: 30px; vertical-align: middle; }

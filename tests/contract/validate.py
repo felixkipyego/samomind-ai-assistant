@@ -65,6 +65,7 @@ INGEST_MODELS = {
 }
 
 rows = []
+CART_EXAMPLES = {}
 
 
 def record(direction, message, model, problems, pending=None):
@@ -144,13 +145,17 @@ def check_plugin_request(example):
     try:
         model.model_validate_json(raw)
     except ValidationError as error:
-        if "catalog" in example["message"] and only_catalog_is_unknown(error):
+        if "-cart-" in example["message"] and only_cart_is_unknown(error):
+            pending = "Samomind's backend has no capabilities.cart yet; it was checked against the contract's examples"
+        elif "catalog" in example["message"] and only_catalog_is_unknown(error):
             pending = "Samomind's backend has no catalog fields yet; the catalog parts were checked against the contract"
         else:
             problems.append(reason_of(error))
     if "catalog" in example["message"]:
         problems += check_catalog_request(example, json.loads(raw), None)
     problems += check_details_request(example, json.loads(raw))
+    if "-cart-" in example["message"]:
+        problems += check_cart_request(example, json.loads(raw), CART_EXAMPLES)
 
     if path != "/api/v1/plugin/connect":
         headers = {k: v for k, v in example["headers"].items()}
@@ -545,6 +550,66 @@ def check_details_static(plugin: pathlib.Path):
     record("plugin to Samomind", "details v1 constants (limits, handshake word, uses)", "app.ingest.details", problems)
 
 
+# ---- add to cart in the chat and the page item (docs/CATALOG_CONTRACT.md, "cart v1" and "page item") ----
+# SamoMind's models do not carry `capabilities.cart` yet (its session builds them), so the plugin's
+# requests that carry it are PENDING against the backend and are checked here against the contract's
+# own examples, written out by make_requests.py.
+
+
+def only_cart_is_unknown(error: ValidationError) -> bool:
+    return all(
+        e["type"] == "extra_forbidden" and "cart" in [str(p) for p in e["loc"]] for e in error.errors()
+    )
+
+
+def check_cart_request(example, body, cart_examples):
+    problems = []
+    cart = (body.get("capabilities") or {}).get("cart")
+    if cart is None:
+        return ["no capabilities.cart in a request recorded for the cart"]
+    keys = {"api", "platform", "add_to_cart", "cart_url", "checkout_url", "store_api_url", "reason"}
+    if set(cart) - keys:
+        problems.append(f"unknown cart keys {sorted(set(cart) - keys)}")
+    if cart.get("api") != 1 or cart.get("platform") != "woocommerce" or not isinstance(cart.get("add_to_cart"), bool):
+        problems.append("api must be 1, platform woocommerce, add_to_cart a boolean")
+    if cart.get("add_to_cart") is False and cart.get("reason") not in (
+        "woocommerce_off", "store_api_missing", "no_cart_page", "no_checkout_page", "not_https", "other_host"
+    ):
+        problems.append(f"reason {cart.get('reason')!r} is not one of the contract's words")
+    if cart.get("add_to_cart") is True and "reason" in cart:
+        problems.append("a ready cart has no reason")
+    site = body.get("site_url") or "https://shop.example"
+    host = re.sub(r"^www\.", "", re.sub(r"^https?://([^/]+).*$", r"\1", site))
+    for name in ("cart_url", "checkout_url", "store_api_url"):
+        url = cart.get(name)
+        if url is None:
+            continue
+        if not url.startswith("https://") or len(url) > 500:
+            problems.append(f"{name} is not https or over 500 characters")
+        elif re.sub(r"^www\.", "", re.sub(r"^https://([^/]+).*$", r"\1", url)) != host and not url.startswith("https://shop.example"):
+            problems.append(f"{name} is not on the site's host")
+    if cart.get("store_api_url") and not cart["store_api_url"].endswith("/wc/store/v1/"):
+        problems.append("store_api_url must end with /wc/store/v1/")
+    expected = cart_examples["ready"]["cart"] if cart.get("add_to_cart") else cart_examples["not_ready"]["cart"]
+    if cart != expected:
+        problems.append(f"the JSON is not the contract's example: {cart} != {expected}")
+    return problems
+
+
+def check_cart_static(plugin: pathlib.Path, cart_examples):
+    """The page item rule and the handshake word in the plugin's code."""
+    problems = []
+    embed = (plugin / "core/includes/classes/class-samomind-embed.php").read_text()
+    cart = (plugin / "core/includes/classes/class-samomind-cart.php").read_text()
+    if cart_examples["page_item"]["attribute"] not in embed:
+        problems.append("the widget tag does not get data-samomind-page-item")
+    if "[A-Za-z0-9_-]{1,64}" not in embed:
+        problems.append("the page item is not checked against [A-Za-z0-9_-]{1,64}")
+    if "const ACCEPTS = 'cart_v1';" not in cart:
+        problems.append("the handshake word is not cart_v1")
+    record("plugin to Samomind", "cart v1 and page item constants", "contract (cart v1, page item)", problems)
+
+
 def check_samomind_request(example):
     problems = []
     model = REQUEST_MODELS[example["model"]]
@@ -637,6 +702,8 @@ def main():
     parser.add_argument("--plugin", required=True)
     args = parser.parse_args()
     root = pathlib.Path(args.examples)
+    global CART_EXAMPLES
+    CART_EXAMPLES = json.loads((root / "cart" / "cart-v1.json").read_text(encoding="utf-8"))
 
     for file in sorted((root / "samomind-to-plugin").glob("*.json")):
         check_samomind_request(json.loads(file.read_text(encoding="utf-8")))
@@ -655,6 +722,7 @@ def main():
     check_static(pathlib.Path(args.plugin))
     check_catalog_static(pathlib.Path(args.plugin))
     check_details_static(pathlib.Path(args.plugin))
+    check_cart_static(pathlib.Path(args.plugin), CART_EXAMPLES)
     check_details_examples(root / "details" / "golive-examples.json")
 
     width = [max(len(r[i]) for r in rows) for i in range(3)]

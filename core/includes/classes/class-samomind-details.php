@@ -92,13 +92,14 @@ class SAMOMIND_Details {
 	/**
 	 * State with defaults.
 	 *
-	 * @return  array  accepted (bool), stamp (string), resend (none, pending, running), types (string[] or empty for all), began (string[]).
+	 * @return  array  accepted (bool), cart (bool), stamp (string), resend (none, pending, running), types (string[] or empty for all), began (string[]).
 	 */
 	public function get_state() {
 		$state = get_option( self::STATE_OPTION, array() );
 		$state = is_array( $state ) ? $state : array();
 		return array(
 			'accepted' => ! empty( $state['accepted'] ),
+			'cart'     => ! empty( $state['cart'] ),
 			'stamp'    => isset( $state['stamp'] ) ? (string) $state['stamp'] : '',
 			'resend'   => isset( $state['resend'] ) && in_array( $state['resend'], array( 'pending', 'running' ), true ) ? $state['resend'] : 'none',
 			'types'    => isset( $state['types'] ) && is_array( $state['types'] ) ? array_values( array_map( 'strval', $state['types'] ) ) : array(),
@@ -162,6 +163,8 @@ class SAMOMIND_Details {
 		$state    = $this->get_state();
 		$before   = $state;
 
+		// The cart capability is read the same way, from the same answer (docs/CATALOG_CONTRACT.md, cart v1).
+		$state['cart']     = in_array( SAMOMIND_Cart::ACCEPTS, $list, true );
 		$state['accepted'] = $accepted;
 		if ( ! $accepted ) {
 			$state['stamp']  = '';
@@ -237,6 +240,18 @@ class SAMOMIND_Details {
 		$state['resend']   = 'none';
 		$this->save_state( $state );
 		SAMOMIND()->catalog->drop_paths();
+	}
+
+	/**
+	 * A request carrying the cart capability was refused as invalid: stop
+	 * sending it until a later response offers it again.
+	 *
+	 * @return  void
+	 */
+	public function withdraw_cart() {
+		$state         = $this->get_state();
+		$state['cart'] = false;
+		$this->save_state( $state );
 	}
 
 	/**
@@ -855,12 +870,19 @@ class SAMOMIND_Details {
 	 * @return  array[]
 	 */
 	private function table_items( $description, $tab_title, array $tab_html ) {
-		$rows = SAMOMIND_Details_Rules::parse_tables( $description, $tab_title );
+		$rows   = SAMOMIND_Details_Rules::parse_tables( $description, $tab_title );
+		$offset = count( $rows ) > 0 ? max( array_column( $rows, 'table' ) ) + 1 : 0;
 		foreach ( $tab_html as $title => $html ) {
-			$rows = array_merge( $rows, SAMOMIND_Details_Rules::parse_tables( $html, (string) $title ) );
+			foreach ( SAMOMIND_Details_Rules::parse_tables( $html, (string) $title ) as $row ) {
+				$row['table'] += $offset;
+				$rows[]        = $row;
+			}
+			$offset = count( $rows ) > 0 ? max( array_column( $rows, 'table' ) ) + 1 : 0;
 		}
+		// Tables across the description and the tabs get their own numbers, so a table is judged as a whole.
+		$flags = SAMOMIND_Details_Rules::filter_flags( $rows );
 		$items = array();
-		foreach ( $rows as $row ) {
+		foreach ( $rows as $position => $row ) {
 			if ( count( $items ) >= SAMOMIND_Details_Rules::MAX_TABLE_ROWS ) {
 				break;
 			}
@@ -875,7 +897,7 @@ class SAMOMIND_Details {
 				'values'  => array( $row['value'] ),
 				'section' => $row['section'],
 				'source'  => 'table',
-				'use'     => 'filter',
+				'use'     => $flags[ $position ] ? 'filter' : 'text',
 				'from'    => __( 'Spec table', 'samomind-ai-assistant' ),
 			);
 		}

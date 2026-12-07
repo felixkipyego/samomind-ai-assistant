@@ -312,3 +312,41 @@ D3. Two-column tables in the description and in the tab texts become exact name 
 D4. One coordinated round: SamoMind accepts first, then the plugin sends. One resend of the synced types follows when "details_v1" first appears, after an update, and after a save on the Details screen.
 D5. If a request that carries `details`, `tabs` or `category_paths` is refused with a 400 or 422, the plugin stops sending them, sends that request again once without them (the catalog part stays), and sends them again only after a later response offers them.
 A7. The brand is read, in this order, from: the owner's choice on the Details screen; WooCommerce's `product_brand`; the first list that exists for the product among `product_brands`, `pwb-brand`, `yith_product_brand`, `berocket_brand`, `brand`, `brands`; the `pa_brand` attribute. With several terms, the most specific one (no child among the product's terms) wins, then term order, then name. The list used for the brand is never also sent as a detail. A developer can change the list with the filter `SAMOMIND/catalog/brand_taxonomy`. This works against any SamoMind that takes `catalog.brand`.
+
+## Cart v1 and page item (Felix, 6 Dec 2026), the plugin's side
+
+SamoMind builds its side of this at the same time, to this same text. The plugin sends it as follows.
+
+### Cart v1
+
+1. Handshake. The connect and check-in responses' `accepts` list gains "cart_v1". Send `capabilities.cart` ONLY while `accepts` contains "cart_v1" (read it the way "details_v1" is read).
+2. `capabilities.cart`, in the connect and check-in requests, beside `capabilities.orders` and `capabilities.catalog`:
+
+   ```
+   {"cart": {"api": 1, "platform": "woocommerce", "add_to_cart": true,
+             "cart_url": "https://shop.example/cart/",
+             "checkout_url": "https://shop.example/checkout/",
+             "store_api_url": "https://shop.example/wp-json/wc/store/v1/"}}
+   ```
+
+   Add to cart off (the Store API route is not there):
+
+   ```
+   {"cart": {"api": 1, "platform": "woocommerce", "add_to_cart": false, "reason": "store_api_missing",
+             "cart_url": "https://shop.example/cart/",
+             "checkout_url": "https://shop.example/checkout/",
+             "store_api_url": "https://shop.example/wp-json/wc/store/v1/"}}
+   ```
+
+   - `api` 1; `platform` "woocommerce"; `add_to_cart` true or false; when false, `reason` (up to 64 characters, one of the words below).
+   - `cart_url` = wc_get_cart_url(), `checkout_url` = wc_get_checkout_url(), `store_api_url` = rest_url( 'wc/store/v1/' ): absolute https, at most 500 characters, on the same host as the `site_url` sent (a "www." difference is fine). `store_api_url` ends with "/wc/store/v1/". An address that does not meet this is left out.
+   - `add_to_cart` is true only when ALL hold: WooCommerce is active; the Store API route for adding to the cart is registered (looked up in the REST server's routes, no HTTP call); the cart and checkout pages are set and published; all three addresses are https and on the site's host. Otherwise false, with the first of these reasons that applies: "store_api_missing", "no_cart_page", "no_checkout_page", "not_https", "other_host". ("woocommerce_off" is not sent: with WooCommerce not active, `cart` is left out.)
+3. SamoMind's current code refuses unknown capability keys with 422. So the plugin never sends `cart` without "cart_v1". If a request carrying `cart` gets 400 or 422, the plugin drops `cart`, sends that request once more without it, and logs a short note. It sends `cart` again after a later response offers "cart_v1".
+
+### Page item
+
+On the page of ONE published item of a synced post type (is_singular, public, not password-protected, not excluded by the owner), the plugin adds `data-samomind-page-item="<external id>"` to the widget's script tag: the same external id it pushes for that item (the post id as a string; 1 to 64 characters, [A-Za-z0-9_-]). Never on archives, search, the cart, checkout or account pages. It is the same for every visitor, so page caches stay correct. Developers can use the filter `SAMOMIND/embed/page_item` (return "" to leave it out). No handshake is needed: an older widget ignores unknown attributes.
+
+### Spec table rows that are feature lists (the 0.5.0 fix-up)
+
+A row read from a spec table is sent with `use` "text", not "filter", when its name starts with a digit or a list marker (a bullet, "-", "*"), is over 40 characters or over 6 words, or is mostly digits (a number with a unit, such as "150 Liters"), or when its value is over 60 characters or over 10 words. When most rows of one table read like that, the table is a feature list and all its rows are "text". These rows are still sent; only `use` changes.

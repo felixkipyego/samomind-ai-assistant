@@ -468,6 +468,30 @@ class DetailsTest extends SAMOMIND_Catalog_TestCase {
 		$this->assertMatchesRegularExpression( '/^[A-Za-z0-9_.:-]{1,100}$/', $detail['key'] );
 	}
 
+	public function test_feature_lists_and_option_tables_are_sent_as_text_and_real_specs_stay_filters() {
+		$product = $this->make_simple();
+		wp_update_post(
+			array(
+				'ID'           => $product->get_id(),
+				'post_content' => '<h3>Features</h3><table><tr><td>1. LCD display</td><td>Yes</td></tr><tr><td>2x RS422 RJ45 socket</td><td>Included</td></tr><tr><td>6 inputs and 4 digital inputs/outputs</td><td>Yes</td></tr></table>'
+					. '<h3>Sizes</h3><table><tr><td>150 Liters</td><td>KES 45,000</td></tr><tr><td>200 Liters</td><td>KES 52,000</td></tr></table>'
+					. '<h3>Specification</h3><table><tr><td>Nominal Energy</td><td>16 kWh</td></tr><tr><td>Rated Power</td><td>5 kW</td></tr><tr><td>Phase</td><td>Single</td></tr></table>',
+			)
+		);
+		$this->discover();
+		$this->accept();
+
+		$document = $this->document( $product );
+		foreach ( array( 'table:1-lcd-display', 'table:2x-rs422-rj45-socket', 'table:6-inputs-and-4-digital-inputs-outputs', 'table:150-liters', 'table:200-liters' ) as $key ) {
+			$detail = $this->detail( $document, $key );
+			$this->assertNotNull( $detail, $key . ' is still sent.' );
+			$this->assertSame( 'text', $detail['use'], $key );
+		}
+		foreach ( array( 'table:nominal-energy', 'table:rated-power', 'table:phase' ) as $key ) {
+			$this->assertSame( 'filter', $this->detail( $document, $key )['use'], $key );
+		}
+	}
+
 	// ---- the handshake ----------------------------------------------------------------
 
 	public function test_nothing_new_is_sent_until_samomind_says_it_takes_details() {

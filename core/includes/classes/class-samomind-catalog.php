@@ -371,7 +371,19 @@ class SAMOMIND_Catalog {
 			return $result;
 		}
 
-		// Details, tabs and category paths first (0.5.0): they are the newest fields, so they are the first to go.
+		// The cart capability first (0.5.0): it is the newest field, so it is the first to go.
+		if ( SAMOMIND_Cart::carries_cart( $payload ) ) {
+			SAMOMIND()->details->withdraw_cart();
+			SAMOMIND()->log->add( $endpoint, 0, 'cart_withdrawn' );
+			$payload         = SAMOMIND_Cart::without_cart( $payload );
+			$idempotency_key = SAMOMIND_Client::event_key( 'nocart', array( $idempotency_key ) );
+			$result          = $client->post( $endpoint, $payload, $idempotency_key );
+			if ( ! self::is_validation_refusal( $result ) ) {
+				return $result;
+			}
+		}
+
+		// Details, tabs and category paths next (0.5.0): they are the newest fields, so they are the first to go.
 		if ( SAMOMIND_Details::carries_details( $payload ) ) {
 			SAMOMIND()->details->withdraw();
 			SAMOMIND()->log->add( $endpoint, 0, 'details_withdrawn' );
