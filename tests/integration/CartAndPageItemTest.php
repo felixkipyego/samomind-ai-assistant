@@ -9,8 +9,16 @@
 
 class CartAndPageItemTest extends SAMOMIND_Catalog_TestCase {
 
+	/**
+	 * The request address before a test, put back afterwards (other tests read it).
+	 *
+	 * @var string|null
+	 */
+	private $request_uri;
+
 	protected function setUp(): void {
 		parent::setUp();
+		$this->request_uri = isset( $_SERVER['REQUEST_URI'] ) ? $_SERVER['REQUEST_URI'] : null;
 		SAMOMIND()->connection->forget();
 		foreach ( $this->options() as $option ) {
 			delete_option( $option );
@@ -30,6 +38,9 @@ class CartAndPageItemTest extends SAMOMIND_Catalog_TestCase {
 		remove_all_filters( 'SAMOMIND/embed/page_item' );
 		remove_all_filters( 'SAMOMIND/content/excluded_ids' );
 		remove_all_filters( 'rest_endpoints' );
+		remove_all_filters( 'wc_rest_should_load_namespace' );
+		remove_filter( 'wp_doing_cron', '__return_true' );
+		$this->restore_request_uri();
 		$GLOBALS['wp_rest_server'] = null;
 		foreach ( $this->saved as $name => $value ) {
 			update_option( $name, $value );
@@ -48,6 +59,14 @@ class CartAndPageItemTest extends SAMOMIND_Catalog_TestCase {
 	 * @var array
 	 */
 	private $saved = array();
+
+	private function restore_request_uri() {
+		if ( null === $this->request_uri ) {
+			unset( $_SERVER['REQUEST_URI'] );
+		} else {
+			$_SERVER['REQUEST_URI'] = $this->request_uri;
+		}
+	}
 
 	private function options() {
 		return array( SAMOMIND_Details::STATE_OPTION, SAMOMIND_Details::OPTION, SAMOMIND_Details_Discovery::OPTION, 'samomind_widget_enabled', 'samomind_site_key' );
@@ -121,20 +140,84 @@ class CartAndPageItemTest extends SAMOMIND_Catalog_TestCase {
 		$this->assertSame( 'other_host', SAMOMIND()->cart->capability()['reason'] );
 	}
 
-	public function test_a_missing_store_api_route_gives_store_api_missing() {
+	/**
+	 * Run a callback the way an admin page does: WooCommerce's Store API was
+	 * never started, so its routes are never registered, and nothing here
+	 * starts the REST server.
+	 */
+	private function as_if_store_api_never_started( callable $callback ) {
+		global $wp_filter;
+		$saved                     = isset( $wp_filter['rest_api_init'] ) ? $wp_filter['rest_api_init'] : null;
 		$GLOBALS['wp_rest_server'] = null;
-		add_filter(
-			'rest_endpoints',
-			function ( $endpoints ) {
-				unset( $endpoints['/wc/store/v1/cart/add-item'] );
-				return $endpoints;
+		unset( $wp_filter['rest_api_init'] );
+		try {
+			return $callback();
+		} finally {
+			if ( null !== $saved ) {
+				$wp_filter['rest_api_init'] = $saved;
+			}
+			$GLOBALS['wp_rest_server'] = null;
+		}
+	}
+
+	public function test_the_store_api_check_gives_the_same_answer_in_every_kind_of_request() {
+		$contexts = array(
+			'cli'   => function () {},
+			'admin' => function () {
+				set_current_screen( 'dashboard' );
+			},
+			'cron'  => function () {
+				add_filter( 'wp_doing_cron', '__return_true' );
+			},
+			'rest'  => function () {
+				$_SERVER['REQUEST_URI']                        = '/wp-json/wc/store/v1/cart';
+				$GLOBALS['wp']->query_vars['rest_route'] = '/wc/store/v1/cart';
+			},
+		);
+		foreach ( $contexts as $name => $enter ) {
+			call_user_func( $enter );
+			$before = did_action( 'rest_api_init' );
+			$cart   = $this->as_if_store_api_never_started(
+				function () {
+					return SAMOMIND()->cart->capability();
+				}
+			);
+			$this->assertTrue( $cart['add_to_cart'], $name . ': ' . wp_json_encode( $cart ) );
+			$this->assertSame( $before, did_action( 'rest_api_init' ), $name . ': the check does not start the REST server.' );
+			remove_filter( 'wp_doing_cron', '__return_true' );
+			unset( $GLOBALS['wp']->query_vars['rest_route'] );
+			set_current_screen( 'front' );
+		}
+		$this->restore_request_uri();
+	}
+
+	public function test_regression_a_page_where_the_store_api_never_started_is_still_ready() {
+		$routes = $this->as_if_store_api_never_started(
+			function () {
+				return rest_get_server()->get_routes( 'wc/store/v1' );
 			}
 		);
-		$reason = SAMOMIND()->cart->capability()['reason'];
-		remove_all_filters( 'rest_endpoints' );
-		$GLOBALS['wp_rest_server'] = null;
-		$this->assertSame( 'store_api_missing', $reason );
-		$this->assertTrue( SAMOMIND()->cart->capability()['add_to_cart'], 'With the route back it is ready.' );
+		$this->assertCount( 0, $routes, 'This is what an admin page sees: the route list is empty.' );
+
+		$cart = $this->as_if_store_api_never_started(
+			function () {
+				return SAMOMIND()->cart->capability();
+			}
+		);
+		$this->assertTrue( $cart['add_to_cart'], 'The old check read that empty list and said store_api_missing here.' );
+		$this->assertArrayNotHasKey( 'reason', $cart );
+	}
+
+	public function test_a_shop_that_switches_the_store_api_off_gives_store_api_missing() {
+		$off = function ( $should, $namespace ) {
+			return 'wc/store/' === $namespace ? false : $should;
+		};
+		add_filter( 'wc_rest_should_load_namespace', $off, 10, 2 );
+		$cart = SAMOMIND()->cart->capability();
+		remove_filter( 'wc_rest_should_load_namespace', $off, 10 );
+		$this->assertFalse( $cart['add_to_cart'] );
+		$this->assertSame( 'store_api_missing', $cart['reason'] );
+		$this->assertTrue( SAMOMIND()->cart->capability()['add_to_cart'], 'With the switch back, it is ready.' );
 	}
 
 	public function test_the_status_line_says_ready_or_why_not() {

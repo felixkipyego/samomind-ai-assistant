@@ -856,19 +856,14 @@ class ContractExamplesTest extends SAMOMIND_Integration_TestCase {
 		$this->assertSame( 'https://shop.example/checkout/', $ready['capabilities']['cart']['checkout_url'] );
 		$this->assertSame( 'https://shop.example/wp-json/wc/store/v1/', $ready['capabilities']['cart']['store_api_url'] );
 
-		// A shop whose Store API is not there: add to cart is off, with its reason.
-		$GLOBALS['wp_rest_server'] = null;
-		add_filter(
-			'rest_endpoints',
-			function ( $endpoints ) {
-				unset( $endpoints['/wc/store/v1/cart/add-item'] );
-				return $endpoints;
-			}
-		);
+		// A shop that switched the Store API off (WooCommerce's own filter): add to cart is off, with its reason.
+		$off_switch = function ( $should, $namespace ) {
+			return 'wc/store/' === $namespace ? false : $should;
+		};
+		add_filter( 'wc_rest_should_load_namespace', $off_switch, 10, 2 );
 		$this->assertIsArray( SAMOMIND()->connection->checkin( true ) );
 		$this->keep_sent( 'plugin-catalog-cart-no-store-api' );
-		remove_all_filters( 'rest_endpoints' );
-		$GLOBALS['wp_rest_server'] = null;
+		remove_filter( 'wc_rest_should_load_namespace', $off_switch, 10 );
 		$off = json_decode( self::$examples['plugin-catalog-cart-no-store-api-ingest-checkin']['body_raw'], true );
 		$this->assertFalse( $off['capabilities']['cart']['add_to_cart'] );
 		$this->assertSame( 'store_api_missing', $off['capabilities']['cart']['reason'] );

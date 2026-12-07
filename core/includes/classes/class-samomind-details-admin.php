@@ -462,7 +462,7 @@ class SAMOMIND_Details_Admin {
 
 		echo '<p>';
 		if ( $product ) {
-			esc_html_e( 'Choose what the assistant may use about each item, besides its text. Lists and fields you turn on can become filters, so customers can ask for "Deye batteries under 100,000". Nothing private is ever sent.', 'samomind-ai-assistant' );
+			esc_html_e( 'Choose what the assistant may use about each item, besides its text. Lists and fields you turn on can become filters, so customers can ask for "batteries under 100,000". Nothing private is ever sent.', 'samomind-ai-assistant' );
 		} else {
 			esc_html_e( 'Choose what the assistant may use about each item, besides its text. Nothing private is ever sent.', 'samomind-ai-assistant' );
 			echo '</p><p>';

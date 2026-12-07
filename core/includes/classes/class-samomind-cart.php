@@ -43,11 +43,21 @@ class SAMOMIND_Cart {
 	const MAX_URL = 500;
 
 	/**
-	 * The Store API route that adds an item.
+	 * WooCommerce's own class for the Store API route that adds an item to the
+	 * cart. It is autoloaded, so its presence says this WooCommerce has the
+	 * route, in every kind of request.
 	 *
 	 * @var string
 	 */
-	const ADD_ROUTE = '/wc/store/v1/cart/add-item';
+	const ADD_ITEM_CLASS = 'Automattic\\WooCommerce\\StoreApi\\Routes\\V1\\CartAddItem';
+
+	/**
+	 * The route as WooCommerce names it when it asks whether the Store API is
+	 * allowed to load.
+	 *
+	 * @var string
+	 */
+	const ADD_ITEM_ROUTE = 'wc/store/v1/cart/add-item';
 
 	/**
 	 * Whether Samomind said it takes the cart capability.
@@ -124,14 +134,13 @@ class SAMOMIND_Cart {
 		if ( ! class_exists( 'WooCommerce' ) || ! function_exists( 'wc_get_cart_url' ) ) {
 			return array( 'woocommerce' => false );
 		}
-		$routes = function_exists( 'rest_get_server' ) ? rest_get_server()->get_routes( 'wc/store/v1' ) : array();
-		$page   = function ( $name ) {
+		$page = function ( $name ) {
 			$id = function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( $name ) : 0;
 			return $id > 0 && 'publish' === get_post_status( $id );
 		};
 		return array(
 			'woocommerce'   => true,
-			'store_api'     => isset( $routes[ self::ADD_ROUTE ] ),
+			'store_api'     => $this->store_api_is_available(),
 			'cart_page'     => $page( 'cart' ),
 			'checkout_page' => $page( 'checkout' ),
 			'site_url'      => (string) SAMOMIND()->helpers->get_site_url(),
@@ -139,6 +148,26 @@ class SAMOMIND_Cart {
 			'checkout_url'  => (string) wc_get_checkout_url(),
 			'store_api_url' => (string) rest_url( 'wc/store/v1/' ),
 		);
+	}
+
+	/**
+	 * Whether this shop has the Store API route that adds an item, the same
+	 * answer in an admin page, in WP-Cron, in WP-CLI and in a REST request.
+	 *
+	 * WooCommerce only registers its Store API routes in some requests (not on
+	 * admin pages), so the REST server's route list is no use here. Instead:
+	 * the route's own class must exist (this WooCommerce has the route), and
+	 * WooCommerce's own switch, the filter behind wc_rest_should_load_namespace(),
+	 * must not say the "wc/store" namespace is off. No request is made and no
+	 * route is registered.
+	 *
+	 * @return  bool
+	 */
+	protected function store_api_is_available() {
+		if ( ! class_exists( self::ADD_ITEM_CLASS ) ) {
+			return false;
+		}
+		return ! function_exists( 'wc_rest_should_load_namespace' ) || wc_rest_should_load_namespace( 'wc/store', self::ADD_ITEM_ROUTE );
 	}
 
 	/**
