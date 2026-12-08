@@ -14,17 +14,17 @@ An AI assistant for your website and your WooCommerce shop. It answers from your
 
 Samomind is an AI assistant for your website. It answers visitors from your own pages, posts and products, day and night. On a WooCommerce shop it also helps visitors find a product and buy it.
 
-The plugin is free. It connects your site to Samomind, a hosted service that needs an account. Start with a 7-day free trial (up to 100 AI answers, no card needed). Paid plans start at $39 a month: see https://samomind.com/pricing/.
+The plugin is free. It connects your site to Samomind, a hosted service that needs an account. Start with a 7-day free trial, no card needed. Plans and prices: https://samomind.com/pricing/.
 
 = What Samomind does =
 
-* **Answers from your content.** Each answer links to its source page. If your content has no answer, it says so and offers a way to reach you.
-* **Stays up to date.** Changes are sent in the background. A full sync always sends every item, and repairs itself if one missed some.
+* **Answers from your content.** Answers link to the page they came from. If your content has no answer, it says so and offers a way to reach you.
+* **Stays up to date.** Changes are sent in the background, and a full sync always checks every item.
 * **You choose what it knows.** Samomind > Details sets the lists, fields and tabs it may use.
 * **Custom answers.** Answer a question your content misses, once. Your dashboard lists unanswered questions.
 * **Hand over to a person.** Visitors can ask for a person. Their details reach you by email.
 * **Request forms.** The assistant collects a name, a phone number or email address and your own answers, and tells your team.
-* **Photos and voice notes.** On plans that include them.
+* **Photos and voice notes.** Visitors can send a photo or a voice note, and the assistant answers it. On plans that include them.
 * **Your look.** Your colours, welcome message, suggested questions and greeting bubble.
 
 = Built for WooCommerce shops =
@@ -172,9 +172,9 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 1. Samomind > Settings: connect with a one-time code, choose what is synced and switch on the chat widget.
 2. Samomind > Details: choose which lists, fields and product tabs are sent, with a preview for one item.
 3. Samomind > Status: the connection, the sync and the product details.
-4. The chat widget's welcome screen, with suggested questions.
-5. An answer with a link to the page it came from, then a product card with photo, price, stock and View product.
-6. Product search in the chat: a list with its header, a filter chip, a sort control and product cards with price, sale label and stock.
+4. The floating chat window's welcome screen, with suggested questions.
+5. The floating chat window answering a product question with a list of matching products: cards with photo, price, stock and View product.
+6. Product search in the floating chat window: a list with its header, a filter chip, a sort control and product cards with price, sale label and stock.
 7. On a phone, on a product page: the product's details, Quantity and Add to cart in the chat.
 8. Order status in the chat: the opt-in, the order-data terms, the orders key and what the assistant may say.
 
