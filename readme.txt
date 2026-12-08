@@ -8,35 +8,44 @@ Stable tag: 0.5.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Keeps your Samomind AI chatbot in sync with your site, adds the chat widget with product cards, and lets shoppers check their WooCommerce orders.
+An AI assistant for your website and your WooCommerce shop. It answers from your own content, finds products and adds them to the cart in the chat.
 
 == Description ==
 
-Visitors ask the same questions again and again: what do you charge, where are you, how do I book. Samomind lets your site answer them for you, from your own pages, and links to the page each answer came from.
+Samomind is an AI assistant for your website. It answers visitors from your own pages, posts and products, day and night. On a WooCommerce shop it also helps visitors find a product and buy it.
 
-Running a WooCommerce shop? The chat can show your products as cards with a photo and the price, and customers can check their own orders in the chat after proving they are the buyer.
+The plugin is free. It connects your site to Samomind, a hosted service that needs an account. Start with a 7-day free trial (up to 100 AI answers, no card needed). Paid plans start at $39 a month: see https://samomind.com/pricing/.
 
-The plugin connects this site to your Samomind account. Your public pages, posts and products are pushed to your Samomind knowledge base and kept up to date as you edit, so the assistant never answers from stale content. You can then show the Samomind chat widget on your site with one switch. A Samomind account is needed. Create one at https://app.samomind.com; it starts with a 7-day free trial, and plans are on https://samomind.com/pricing/.
+= What Samomind does =
 
-* Connect with a one-time code from your Samomind dashboard: nothing to copy by hand.
-* Full sync on connect, then updates as you publish, edit, trash or unpublish.
-* Daily check-in and reconcile, so Samomind and the site stay in step.
-* Runs in the background on Action Scheduler (with WooCommerce) or WP-Cron.
-* Product questions get a list of matching products, filtered by price, brand or other details.
-* Samomind > Details: choose which lists, custom fields and product page tabs are sent for each item, with a preview for one product or page.
-* Optional: adds the Samomind chat widget to every page.
-* Optional, for WooCommerce 8.2 or newer: customers check the status of their own orders, and see all their orders, in the chat. Off until you switch it on.
-* WP-CLI: `wp samomind status|connect|disconnect|sync|reconcile|checkin`.
+* **Answers from your content.** Each answer links to its source page. If your content has no answer, it says so and offers a way to reach you.
+* **Stays up to date.** Changes are sent in the background. A full sync always sends every item, and repairs itself if one missed some.
+* **You choose what it knows.** Samomind > Details sets the lists, fields and tabs it may use.
+* **Custom answers.** Answer a question your content misses, once. Your dashboard lists unanswered questions.
+* **Hand over to a person.** Visitors can ask for a person. Their details reach you by email.
+* **Request forms.** The assistant collects a name, a phone number or email address and your own answers, and tells your team.
+* **Photos and voice notes.** On plans that include them.
+* **Your look.** Your colours, welcome message, suggested questions and greeting bubble.
 
-= Order status in the chat =
+= Built for WooCommerce shops =
 
-For shops running WooCommerce 8.2 or newer, a customer can ask the assistant where their order is. They prove who they are with a 6-digit code that your shop emails to them, or by being signed in to your shop. The assistant then shows the order number, status, dates and total and, if you choose, the item names with photos and the tracking details. How it works and what is shared is described under External services, section 3.
+* **Product search.** "Hoodies under $50" gives a list with filter chips, sort and Show more.
+* **Product cards.** Photo, price, sale price, stock and View product, and the details of one product.
+* **On a product page.** "How much is this one?" and "Is this one in stock?" are answered for that product.
+* **Add to cart.** The product goes into the visitor's own cart through your shop's cart, with Checkout and View cart.
+* **Order status.** For WooCommerce 8.2 or newer, off until you switch it on. Customers check their own orders after a 6-digit code from your shop, or when signed in. See External services, section 3.
 
-It is off until you switch it on under Samomind > Settings > Order status in the chat, and you can switch it off again there. It works with WooCommerce's order tables (HPOS) on or off.
+= Set up in minutes =
 
-= What is sent =
+Paste a connection code from your Samomind dashboard under Samomind > Settings and click Connect. The first sync starts by itself. Tick "Show the Samomind chat widget on this site". Nothing goes into your theme.
 
-Only published, public content that is not password-protected, of the post types you tick under Samomind > Settings > What is synced (posts, pages and WooCommerce products are ticked by default). Unticking a type removes its items from Samomind. WooCommerce products whose catalog visibility is Hidden are never sent. Everything that is sent, when and to where, is under External services below. Developers can change the types with the `SAMOMIND/content/post_types` filter and leave out single posts with `SAMOMIND/content/excluded_ids`.
+= What you need =
+
+A Samomind account. WooCommerce is optional. The plugin has no paid version.
+
+= Your data =
+
+Only published, public content that is not password-protected is sent. Products hidden from the catalog are never sent. External services lists every request.
 
 == External services ==
 
@@ -76,7 +85,7 @@ Only if an administrator ticks "Show the Samomind chat widget on this site" and 
 * When a visitor opens the chat: the browser loads `chat.js` from `https://widget.samomind.com`, the service's own code.
 * When a visitor chats: the browser sends the site key and a random visitor id to `/api/v1/session`, then each message the visitor types, with the conversation id, to `/api/v1/chat`. If the visitor opens their history or asks for a human, it also requests earlier conversations, or sends the name, email address or phone number typed into that form. The visitor id and conversation id stay in the visitor's browser (local storage); no cookie is set.
 * With each chat message, the browser also sends the page the visitor is on: its address without the query and fragment, its title, the page item id the plugin prints on a single item's page (see section 1), and up to three product pages visited earlier in the same browser session (kept in the browser's session storage until the tab closes). Samomind ignores addresses that are not your own site and drops path parts that look like an email address or a long number.
-* Photos and voice notes, only on plans that include them and only when a visitor attaches a photo or records a voice note (up to 60 seconds): the browser sends the file and an optional caption to `/api/v1/chat/media`. Samomind stores the file with the conversation, encrypted, and deletes it with the conversation. Your team can view the photos and play the voice notes in the Samomind dashboard. A photo of a sensitive document is not stored. Samomind's AI provider, named in the privacy policy above, reads the photo or turns the voice into text.
+* Photos and voice notes, only on plans that include them and only when a visitor attaches a photo or records a voice note (up to 60 seconds): the browser sends the file and an optional caption to `/api/v1/chat/media`. Samomind stores the file with the conversation, encrypted, and deletes it with the conversation. Your team can view the photos and play the voice notes in the Samomind dashboard. A photo of a sensitive document is not stored. Samomind passes the photo or the audio to its AI model provider, which reads the photo or turns the voice into text. The privacy policy above lists the kinds of providers Samomind uses.
 * Add to cart: the visitor's browser adds the product through your shop's own Store API, on your own site. It then tells Samomind that an add happened, with the product name, the option and the quantity (`/api/v1/conversations/{id}/goal-event`). The cart and the visitor are not sent.
 * Request form (the Leads goal): when a visitor presses Send, the browser sends the name, the phone number or email address, the answers to your questions and the ticked consent to `/api/v1/conversations/{id}/lead`. Samomind stores them with the conversation and tells your team. Nothing is sent before Send.
 
@@ -132,7 +141,7 @@ Yes. For each page the plugin finds the builder it was made with and asks that b
 
 = How quickly do changes show up in the assistant? =
 
-A change is sent about 30 seconds after the last save (so several quick edits become one update), then Samomind indexes it. Stock and price changes made by orders, imports, the REST API, ERP or POS plugins and scheduled sales are sent the same way. A daily check-in and reconcile catches anything missed. WP-Cron only runs when the site gets visits, so on a quiet site set up a real cron job that runs `wp cron event run --due-now`, or install WooCommerce, whose Action Scheduler runs the work.
+A change is sent about 30 seconds after the last save (so several quick edits become one update), then Samomind indexes it. Stock and price changes made by orders, imports, the REST API, ERP or POS plugins and scheduled sales are sent the same way. A daily check-in and reconcile catches anything missed. If your site uses a page cache, clear it after you update the plugin: product pages tell the chat which product is open, and a cached page keeps its old widget tag until the cache is cleared. WP-Cron only runs when the site gets visits, so on a quiet site set up a real cron job that runs `wp cron event run --due-now`, or install WooCommerce, whose Action Scheduler runs the work.
 
 = Will it slow down my site? =
 
@@ -146,6 +155,14 @@ The setting is on and a site key is saved; your site address (shown under the se
 
 Yes, once you have accepted the updated order terms (version 2026-11-26) on Samomind > Settings. A customer types their email address, enters the 6-digit code your shop emails to them, and can then see the orders placed with that email address; a signed-in customer sees the orders of their account. A signed-in customer sees the orders of their account right away, without typing an order number. Nobody can see another email address's orders, and shops that have not accepted the updated terms keep the earlier one-order check.
 
+= Notes for developers =
+
+The plugin sends the first full sync when you connect, then updates as you publish, edit, trash or unpublish. A daily check-in and reconcile keeps Samomind and the site in step. The work runs in the background on Action Scheduler (with WooCommerce) or WP-Cron.
+
+WP-CLI: `wp samomind status|connect|disconnect|sync|reconcile|checkin`.
+
+You can change the post types with the `SAMOMIND/content/post_types` filter and leave out single posts with `SAMOMIND/content/excluded_ids`.
+
 = What happens when I deactivate, delete or disconnect? =
 
 Deactivating only stops the plugin's scheduled work. Nothing is sent, your documents stay in Samomind and the connection is kept, so reactivating carries on without a full sync; changes made while it was inactive are picked up by the next daily reconcile. Deleting the plugin disconnects the site if it is still connected (Samomind then removes the documents it received from this site) and removes all of the plugin's settings, logs and scheduled events. Disconnect on the Status page removes your content from Samomind but keeps the plugin and its settings. Disconnect in the "Connect to Samomind" box on Samomind > Settings clears the keys on this site only; to stop the old keys working everywhere, create a new code and connect again. If someone disconnects the site in the Samomind dashboard, the dashboard wins: the plugin stops sending, shows "Disconnected from the Samomind dashboard." on Samomind > Status and does not reconnect until you click Connect.
@@ -156,9 +173,9 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 2. Samomind > Details: choose which lists, fields and product tabs are sent, with a preview for one item.
 3. Samomind > Status: the connection, the sync and the product details.
 4. The chat widget's welcome screen, with suggested questions.
-5. An answer with product cards and a link to the source page.
-6. A product question answered with a list of matching products and the filters used.
-7. The chat widget on a phone.
+5. An answer with a link to the page it came from, then a product card with photo, price, stock and View product.
+6. Product search in the chat: a list with its header, a filter chip, a sort control and product cards with price, sale label and stock.
+7. On a phone, on a product page: the product's details, Quantity and Add to cart in the chat.
 8. Order status in the chat: the opt-in, the order-data terms, the orders key and what the assistant may say.
 
 == Changelog ==
@@ -167,7 +184,8 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 * New: Add to cart in the chat. The plugin tells Samomind the addresses of your cart and checkout pages and whether the WooCommerce Store API is ready, so a customer can add a product to their own cart from the chat. Samomind > Status shows "Add to cart in the chat: ready" or what to fix.
 * New: on the page of a single item, the chat widget's script tag names that item, so the Samomind service can tell which item the customer is looking at.
 * Fixed: a full sync always sends every item. It could start in the middle after an earlier sync that never finished. The Status page counts add up, and a site whose last sync missed items is repaired by itself after the update, with no button to press.
-* Changed: the readme now lists everything the chat sends from visitors' browsers: page details, photos, voice notes, Add to cart and request forms.
+* Changed: the readme now describes what Samomind does and lists everything the chat sends from visitors' browsers: page details, photos, voice notes, Add to cart and request forms. Developer notes moved to the FAQ.
+* Note: if your site uses a page cache, clear it after you update, so product pages carry the new widget tag.
 * Fixed: lists of features and option tables in descriptions are sent as text, not as filters. Real specifications such as "Nominal Energy: 16 kWh" are still filters.
 * Fixed: the Details screen's Save button now has the same space above it as other WordPress screens, and the note under it shows on every tab.
 * New: Samomind > Details. Choose which lists, fields and product page tabs the assistant may use, besides the text. Lists and fields you turn on can become filters, so customers can ask for "batteries under 100,000". Fields from known field plugins are on by default. Fields we could not identify stay off until you turn them on. Private fields, such as cost of goods, are never sent. A preview shows what is sent for one product or page.
@@ -236,7 +254,7 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 == Upgrade Notice ==
 
 = 0.5.0 =
-Adds Samomind > Details: choose the lists, fields and product tabs the assistant may use, and read specification tables. Fixes the brand for shops that keep brands in their own list. A full sync now always sends every item, and a site whose last sync missed items is repaired by itself. Update the Samomind service first if you run your own.
+Adds the Details screen and a sync that always sends every item and repairs itself. If your site uses a page cache, clear it after you update. Update the Samomind service first if you run your own.
 
 = 0.4.2 =
 Prepares richer product data and a live price check for the Samomind service. Prices are now always sent as a visitor sees them. Update the Samomind service first if you run your own.
