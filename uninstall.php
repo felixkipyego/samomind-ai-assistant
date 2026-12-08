@@ -61,6 +61,10 @@ $samomind_options = array(
 	'samomind_catalog',
 	'samomind_catalog_withdrawn',
 	'samomind_type_jobs',
+	'samomind_details',
+	'samomind_details_state',
+	'samomind_details_discovery',
+	'samomind_details_problems',
 );
 
 foreach ( $samomind_options as $samomind_option ) {

@@ -688,8 +688,7 @@ class SAMOMIND_Admin {
 				'state'     => $progress['state'],
 				'label'     => $this->sync_state_label( $progress['state'] ),
 				'percent'   => $progress['percent'],
-				'sent'      => $progress['sent'],
-				'total'     => $progress['total'],
+				'line'      => SAMOMIND_Sync::summary_line( $progress ),
 				'message'   => $progress['message'],
 				'pending'   => $progress['pending'],
 				'reconcile' => $this->sync_state_label( $progress['reconcile']['state'] ),
@@ -1023,6 +1022,13 @@ class SAMOMIND_Admin {
 							</td>
 						</tr>
 					<?php endif; ?>
+					<?php $cart_line = $connected ? SAMOMIND()->cart->status_line() : ''; ?>
+					<?php if ( '' !== $cart_line ) : ?>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Cart', 'samomind-ai-assistant' ); ?></th>
+							<td><?php echo esc_html( $cart_line ); ?></td>
+						</tr>
+					<?php endif; ?>
 					<?php if ( $connection->is_blocked() ) : ?>
 						<?php $block = $connection->get_block(); ?>
 						<tr>
@@ -1061,12 +1067,7 @@ class SAMOMIND_Admin {
 						<td>
 							<strong class="samomind-sync-label"><?php echo esc_html( $this->sync_state_label( $progress['state'] ) ); ?></strong>
 							<progress class="samomind-progress" max="100" value="<?php echo esc_attr( $progress['percent'] ); ?>"></progress>
-							<span class="samomind-sync-count">
-								<?php
-								/* translators: 1: documents sent, 2: published items */
-								echo esc_html( sprintf( __( 'last full sync: %1$d sent of about %2$d published items', 'samomind-ai-assistant' ), $progress['sent'], $progress['total'] ) );
-								?>
-							</span>
+							<span class="samomind-sync-count"><?php echo esc_html( SAMOMIND_Sync::summary_line( $progress ) ); ?></span>
 							<p class="description samomind-sync-message"><?php echo esc_html( $progress['message'] ); ?></p>
 						</td>
 					</tr>
@@ -1085,9 +1086,15 @@ class SAMOMIND_Admin {
 						<th scope="row"><?php esc_html_e( 'Documents', 'samomind-ai-assistant' ); ?></th>
 						<td>
 							<?php
-							/* translators: 1: queued, 2: unchanged, 3: refused */
-							echo esc_html( sprintf( __( 'Last full sync: %1$d accepted, %2$d unchanged, %3$d refused.', 'samomind-ai-assistant' ), $progress['accepted'], $progress['unchanged'], $progress['refused'] ) );
+							/* translators: %s: number of documents */
+							echo esc_html( sprintf( __( 'Sent in the last full sync: %s.', 'samomind-ai-assistant' ), number_format_i18n( $progress['sent'] ) ) );
 							?>
+							<?php if ( $progress['not_sendable'] > 0 ) : ?>
+								<?php
+								/* translators: %s: reasons, such as "hidden from the catalog: 3" */
+								echo esc_html( sprintf( __( 'Not sendable: %s.', 'samomind-ai-assistant' ), SAMOMIND_Sync::reasons_line( $progress['reasons'] ) ) );
+								?>
+							<?php endif; ?>
 							<p class="description"><?php esc_html_e( 'The Samomind API does not report a page count to the plugin; the dashboard shows the indexed count for this site.', 'samomind-ai-assistant' ); ?></p>
 						</td>
 					</tr>
@@ -1123,6 +1130,8 @@ class SAMOMIND_Admin {
 					<?php endif; ?>
 				</table>
 			</div>
+
+			<?php ( new SAMOMIND_Details_Admin() )->render_status_card(); ?>
 
 			<?php $this->render_incomplete_card(); ?>
 

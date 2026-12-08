@@ -35,6 +35,13 @@ if ( \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_e
 	exit( 1 );
 }
 
+// The suite assumes pretty permalinks (the cart and checkout addresses, order status). A fresh WordPress has plain ones.
+if ( '' === get_option( 'permalink_structure' ) ) {
+	global $wp_rewrite;
+	$wp_rewrite->set_permalink_structure( '/%postname%/' );
+	$wp_rewrite->flush_rules( false );
+}
+
 // Orders left behind by an earlier, interrupted run.
 foreach ( wc_get_orders( array( 'limit' => -1, 'return' => 'objects' ) ) as $samomind_stale ) {
 	$samomind_stale->delete( true );

@@ -68,13 +68,14 @@ class SAMOMIND_Catalog {
 	 * What was advertised, with defaults.
 	 *
 	 * @since   0.4.2
-	 * @return  array  Keys api (bool), resend (bool), resend_state (none, pending, running, done).
+	 * @return  array  Keys api (bool), paths (bool, category_paths offered), resend (bool), resend_state (none, pending, running, done).
 	 */
 	public function get_state() {
 		$state = get_option( self::OPTION, array() );
 		$state = is_array( $state ) ? $state : array();
 		return array(
 			'api'          => ! empty( $state['api'] ),
+			'paths'        => ! empty( $state['paths'] ),
 			'resend'       => ! empty( $state['resend'] ),
 			'resend_state' => isset( $state['resend_state'] ) && in_array( $state['resend_state'], array( 'pending', 'running', 'done' ), true ) ? $state['resend_state'] : 'none',
 		);
@@ -93,6 +94,20 @@ class SAMOMIND_Catalog {
 			return;
 		}
 		update_option( self::OPTION, $state, false );
+	}
+
+	/**
+	 * Stop sending category paths: a request that carried them was refused.
+	 *
+	 * @since   0.5.0
+	 * @return  void
+	 */
+	public function drop_paths() {
+		$state = $this->get_state();
+		if ( $state['paths'] ) {
+			$state['paths'] = false;
+			$this->save_state( $state );
+		}
 	}
 
 	/**
@@ -170,6 +185,7 @@ class SAMOMIND_Catalog {
 			$state['resend_state'] = 'pending';
 		}
 		$state['api']    = true;
+		$state['paths']  = in_array( 'category_paths', $api, true );
 		$state['resend'] = $resend;
 		if ( $state !== $before ) {
 			$this->save_state( $state );
@@ -351,7 +367,34 @@ class SAMOMIND_Catalog {
 	 */
 	public function post( $client, $endpoint, array $payload, $idempotency_key ) {
 		$result = $client->post( $endpoint, $payload, $idempotency_key );
-		if ( ! self::carries_catalog( $payload ) || ! self::is_validation_refusal( $result ) ) {
+		if ( ! self::is_validation_refusal( $result ) ) {
+			return $result;
+		}
+
+		// The cart capability first (0.5.0): it is the newest field, so it is the first to go.
+		if ( SAMOMIND_Cart::carries_cart( $payload ) ) {
+			SAMOMIND()->details->withdraw_cart();
+			SAMOMIND()->log->add( $endpoint, 0, 'cart_withdrawn' );
+			$payload         = SAMOMIND_Cart::without_cart( $payload );
+			$idempotency_key = SAMOMIND_Client::event_key( 'nocart', array( $idempotency_key ) );
+			$result          = $client->post( $endpoint, $payload, $idempotency_key );
+			if ( ! self::is_validation_refusal( $result ) ) {
+				return $result;
+			}
+		}
+
+		// Details, tabs and category paths next (0.5.0): they are the newest fields, so they are the first to go.
+		if ( SAMOMIND_Details::carries_details( $payload ) ) {
+			SAMOMIND()->details->withdraw();
+			SAMOMIND()->log->add( $endpoint, 0, 'details_withdrawn' );
+			$payload         = SAMOMIND_Details::without_details( $payload );
+			$idempotency_key = SAMOMIND_Client::event_key( 'nodetails', array( $idempotency_key ) );
+			$result          = $client->post( $endpoint, $payload, $idempotency_key );
+			if ( ! self::is_validation_refusal( $result ) ) {
+				return $result;
+			}
+		}
+		if ( ! self::carries_catalog( $payload ) ) {
 			return $result;
 		}
 

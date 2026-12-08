@@ -8,6 +8,10 @@
  *   npx @wordpress/env@10 run tests-cli --env-cwd=wp-content/plugins/samomind-ai-assistant \
  *     env SAMOMIND_HPOS=0 SAMOMIND_SCALE=1 php vendor/bin/phpunit -c phpunit-integration.xml.dist --filter CatalogScaleTest
  *
+ * Every product has a description with a ten row specification table. With SAMOMIND_SCALE_DETAILS=1
+ * the details handshake is accepted too (0.5.0): details, tabs and category paths are built
+ * and sent; with 0, the run is what 0.4.2 sends for the same shop.
+ *
  * @package SAMOMIND
  */
 
@@ -62,15 +66,22 @@ class CatalogScaleTest extends SAMOMIND_Catalog_TestCase {
 		$now             = gmdate( 'Y-m-d H:i:s' );
 		$post_columns    = '(post_author, post_date, post_date_gmt, post_content, post_title, post_excerpt, post_status, comment_status, ping_status, post_password, post_name, to_ping, pinged, post_modified, post_modified_gmt, post_content_filtered, post_parent, guid, menu_order, post_type, post_mime_type, comment_count)';
 
-		$row = function ( $title, $name, $parent, $type, $order ) use ( $now ) {
+		$table = '<h3>Specification</h3><table>';
+		for ( $r = 1; $r <= 10; $r++ ) {
+			$table .= '<tr><td>Detail ' . $r . '</td><td>Value ' . $r . ' kWh</td></tr>';
+		}
+		$table .= '</table>';
+
+		$row = function ( $title, $name, $parent, $type, $order ) use ( $now, $table ) {
 			return sprintf(
-				"(1, '%1\$s', '%1\$s', '', '%2\$s', '', 'publish', 'closed', 'closed', '', '%3\$s', '', '', '%1\$s', '%1\$s', '', %4\$d, 'https://shop.example/?p=0', %5\$d, '%6\$s', '', 0)",
+				"(1, '%1\$s', '%1\$s', '%7\$s', '%2\$s', '', 'publish', 'closed', 'closed', '', '%3\$s', '', '', '%1\$s', '%1\$s', '', %4\$d, 'https://shop.example/?p=0', %5\$d, '%6\$s', '', 0)",
 				$now,
 				esc_sql( $title ),
 				esc_sql( $name ),
 				$parent,
 				$order,
-				$type
+				$type,
+				'product' === $type ? esc_sql( $table ) : ''
 			);
 		};
 
@@ -161,6 +172,12 @@ class CatalogScaleTest extends SAMOMIND_Catalog_TestCase {
 
 		SAMOMIND()->connection->connect();
 		$this->advertise();
+		$details = '1' === getenv( 'SAMOMIND_SCALE_DETAILS' );
+		if ( $details ) {
+			SAMOMIND()->catalog->read_advertisement( array( 'catalog' => array( 'api' => array( '1', 'category_paths' ) ) ) );
+			SAMOMIND()->details->discovery->refresh();
+			SAMOMIND()->details->read_accepts( array( 'accepts' => array( 'details_v1' ) ) );
+		}
 		SAMOMIND()->sync->reset();
 		SAMOMIND()->connection->update_state( array( 'source_id' => self::SOURCE_ID ) );
 		SAMOMIND()->sync->start_full_sync();
@@ -177,6 +194,8 @@ class CatalogScaleTest extends SAMOMIND_Catalog_TestCase {
 		$bytes         = 0;
 		$with_catalog  = 0;
 		$variants_sent = 0;
+		$with_details  = 0;
+		$with_tabs     = 0;
 		$tight         = false;
 		for ( $run = 0; $run < 400 && SAMOMIND()->sync->has_work(); $run++ ) {
 			SAMOMIND()->sync->run();
@@ -188,6 +207,8 @@ class CatalogScaleTest extends SAMOMIND_Catalog_TestCase {
 				++$requests;
 				$bytes += strlen( SAMOMIND_Client::encode( $call[1] ) );
 				foreach ( $call[1]['documents'] as $document ) {
+					$with_details += isset( $document['details'] ) ? 1 : 0;
+					$with_tabs    += isset( $document['tabs'] ) ? 1 : 0;
 					if ( isset( $document['catalog'] ) ) {
 						++$with_catalog;
 						$variants_sent += count( $document['catalog']['variants'] );
@@ -201,9 +222,12 @@ class CatalogScaleTest extends SAMOMIND_Catalog_TestCase {
 		fwrite(
 			STDERR,
 			sprintf(
-				"\nscale: %d products, %d variations. %d /documents requests, %d documents with a catalog part (%d variants), %.1f MB sent. Time %.1f s. Memory above the start: peak %.1f MB (start %.1f MB). Worker hit the 70%% stop: %s\n",
+				"\nscale (details %s): %d products, %d variations. %d with details, %d with tabs. %d /documents requests, %d documents with a catalog part (%d variants), %.1f MB sent. Time %.1f s. Memory above the start: peak %.1f MB (start %.1f MB). Worker hit the 70%% stop: %s\n",
+				$details ? 'on' : 'off',
 				self::PRODUCTS,
 				$variations,
+				$with_details,
+				$with_tabs,
 				$requests,
 				$with_catalog,
 				$variants_sent,
@@ -217,6 +241,8 @@ class CatalogScaleTest extends SAMOMIND_Catalog_TestCase {
 
 		$this->assertSame( 'complete', SAMOMIND()->sync->get_progress()['state'] );
 		$this->assertSame( self::PRODUCTS, $with_catalog, 'Every product has its catalog part.' );
+		$this->assertSame( $details ? self::PRODUCTS : 0, $with_details, 'Details only after the handshake.' );
+		$this->assertSame( $details ? self::PRODUCTS : 0, $with_tabs, 'Tabs only after the handshake.' );
 		$this->assertFalse( $tight, 'The run never reached the 70 percent stop.' );
 		$this->assertLessThan( 64 * 1048576, $highest, 'Memory does not grow with the shop.' );
 	}

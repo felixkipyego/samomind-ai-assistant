@@ -119,6 +119,14 @@ class SAMOMIND_Catalog_Product {
 			'variants_truncated' => $truncated,
 		);
 
+		// Every category of the product, only after Samomind offered them (0.5.0).
+		if ( SAMOMIND()->details->paths_accepted() ) {
+			$paths = SAMOMIND()->details->category_paths( $product );
+			if ( ! empty( $paths ) ) {
+				$part['category_paths'] = $paths;
+			}
+		}
+
 		// A product that has no readable quantity rule sends none, rather than a guess (A1).
 		if ( null === $qty_rules ) {
 			unset( $part['qty_rules'] );
@@ -430,23 +438,15 @@ class SAMOMIND_Catalog_Product {
 	}
 
 	/**
-	 * The name of the first term in WooCommerce's brand taxonomy (WooCommerce
-	 * 9.6 and later), else null. A third-party brand taxonomy is not read.
+	 * The product's brand: the owner's choice, WooCommerce's brand list, the
+	 * shop's own brand list or the brand attribute (SAMOMIND_Details).
 	 *
 	 * @since   0.4.2
 	 * @param   WC_Product $product  Product.
 	 * @return  string|null
 	 */
 	private static function brand( $product ) {
-		if ( ! taxonomy_exists( 'product_brand' ) ) {
-			return null;
-		}
-		$terms = get_the_terms( $product->get_id(), 'product_brand' );
-		if ( ! is_array( $terms ) || empty( $terms ) ) {
-			return null;
-		}
-		$first = reset( $terms );
-		return self::text_or_null( $first->name );
+		return SAMOMIND()->details->brand_for( $product );
 	}
 
 	/**

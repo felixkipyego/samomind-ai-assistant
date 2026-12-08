@@ -145,6 +145,25 @@ class SAMOMIND_Sync {
 	const FEED_CHUNK = 200;
 
 	/**
+	 * Option that holds the version whose one-time repair run has been done
+	 * (or is covered by another full run). Runs of versions before 0.5.0 could
+	 * start at an older run's cursor and skip items, and did not count what
+	 * they checked.
+	 *
+	 * @since 0.5.0
+	 * @var   string
+	 */
+	const REPAIR_OPTION = 'samomind_sync_repair';
+
+	/**
+	 * The version of the one-time repair run.
+	 *
+	 * @since 0.5.0
+	 * @var   string
+	 */
+	const REPAIR_VERSION = '0.5.0';
+
+	/**
 	 * ######################
 	 * ###
 	 * #### STATE
@@ -186,6 +205,11 @@ class SAMOMIND_Sync {
 				'message'     => '',
 				'only'        => '',
 				'catalog'     => false,
+				'details'     => false,
+				'counted'     => false,
+				'skipped'     => 0,
+				'reasons'     => array(),
+				'total_end'   => 0,
 			)
 		);
 		$state['reconcile']   = wp_parse_args(
@@ -287,14 +311,26 @@ class SAMOMIND_Sync {
 		$queue = $this->get_queue();
 		$full  = $state['full'];
 
+		$checked = (int) $full['sent'] + (int) $full['skipped'];
+		if ( 'complete' === $full['state'] ) {
+			$percent = 100;
+		} else {
+			$percent = $full['total'] > 0 ? min( 100, (int) floor( 100 * $checked / $full['total'] ) ) : 0;
+		}
+
 		return array(
 			'state'          => $full['state'],
 			'total'          => (int) $full['total'],
+			'total_end'      => (int) $full['total_end'],
+			'checked'        => $checked,
 			'sent'           => (int) $full['sent'],
 			'accepted'       => (int) $full['accepted'],
 			'unchanged'      => (int) $full['unchanged'],
 			'refused'        => (int) $full['refused'],
-			'percent'        => $full['total'] > 0 ? min( 100, (int) floor( 100 * $full['sent'] / $full['total'] ) ) : ( 'complete' === $full['state'] ? 100 : 0 ),
+			'not_sendable'   => (int) $full['skipped'],
+			'reasons'        => (array) $full['reasons'],
+			'counted'        => (bool) $full['counted'],
+			'percent'        => $percent,
 			'started_at'     => (int) $full['started_at'],
 			'finished_at'    => (int) $full['finished_at'],
 			'message'        => (string) $full['message'],
@@ -307,12 +343,112 @@ class SAMOMIND_Sync {
 	}
 
 	/**
+	 * The words for the last full sync, shared by the Status page and WP-CLI so
+	 * they always agree.
+	 *
+	 * @since   0.5.0
+	 * @param   array $progress  Output of get_progress().
+	 * @return  string
+	 */
+	public static function summary_line( array $progress ) {
+		if ( 'idle' === $progress['state'] ) {
+			return __( 'No full sync yet.', 'samomind-ai-assistant' );
+		}
+		if ( ! $progress['counted'] ) {
+			// A run from an earlier version did not count what it checked; it is repeated by itself.
+			return __( 'The last full sync was made by an earlier version. A new one runs by itself.', 'samomind-ai-assistant' );
+		}
+
+		$checked = number_format_i18n( $progress['checked'] );
+		if ( 'running' === $progress['state'] ) {
+			/* translators: 1: items checked so far, 2: items to check */
+			$line = sprintf( __( 'Full sync under way: %1$s of %2$s items checked.', 'samomind-ai-assistant' ), $checked, number_format_i18n( max( $progress['total'], $progress['checked'] ) ) );
+		} elseif ( 'stopped' === $progress['state'] ) {
+			/* translators: 1: items checked, 2: items to check */
+			$line = sprintf( __( 'Last full sync stopped after %1$s of %2$s items checked.', 'samomind-ai-assistant' ), $checked, number_format_i18n( max( $progress['total'], $progress['checked'] ) ) );
+		} else {
+			/* translators: %s: number of items */
+			$line = sprintf( __( 'Last full sync: all %s items checked.', 'samomind-ai-assistant' ), $checked );
+		}
+
+		/* translators: 1: items changed, 2: items unchanged, 3: items refused */
+		$line .= ' ' . sprintf( __( '%1$s changed, %2$s unchanged, %3$s refused.', 'samomind-ai-assistant' ), number_format_i18n( $progress['accepted'] ), number_format_i18n( $progress['unchanged'] ), number_format_i18n( $progress['refused'] ) );
+		if ( $progress['not_sendable'] > 0 ) {
+			/* translators: %s: number of items */
+			$line .= ' ' . sprintf( __( '%s not sendable.', 'samomind-ai-assistant' ), number_format_i18n( $progress['not_sendable'] ) );
+		}
+		if ( 'complete' === $progress['state'] && $progress['total_end'] !== $progress['checked'] ) {
+			$line .= ' ' . __( 'Items were added or removed while the run went on. Their own updates are sent as they happen.', 'samomind-ai-assistant' );
+		}
+		return $line;
+	}
+
+	/**
+	 * Why items were not sendable, in words.
+	 *
+	 * @since   0.5.0
+	 * @param   array $reasons  Reason => count.
+	 * @return  string  Empty when there is nothing to say.
+	 */
+	public static function reasons_line( array $reasons ) {
+		$labels = array(
+			'hidden'       => __( 'hidden from the catalog', 'samomind-ai-assistant' ),
+			'out_of_stock' => __( 'out of stock and hidden by the shop', 'samomind-ai-assistant' ),
+			'excluded'     => __( 'left out by a filter', 'samomind-ai-assistant' ),
+			'gone'         => __( 'no longer published', 'samomind-ai-assistant' ),
+			'other'        => __( 'not sendable for another reason', 'samomind-ai-assistant' ),
+		);
+		$parts  = array();
+		foreach ( $labels as $key => $label ) {
+			if ( ! empty( $reasons[ $key ] ) ) {
+				$parts[] = $label . ': ' . number_format_i18n( (int) $reasons[ $key ] );
+			}
+		}
+		return implode( ', ', $parts );
+	}
+
+	/**
 	 * ######################
 	 * ###
 	 * #### STARTING WORK
 	 * ###
 	 * ######################
 	 */
+
+	/**
+	 * The state of a run the plugin starts now. It always begins at the first item:
+	 * the cursor that /sync begin returns may belong to an older unfinished run,
+	 * because the begin request carries no run id (docs/API_CONTRACT.md, docs/SYNC_RUNS.md).
+	 *
+	 * @since   0.5.0
+	 * @param   string[] $only     Post types the run is limited to; none means all.
+	 * @param   bool     $catalog  Whether the catalog part is sent.
+	 * @param   bool     $details  Whether the details are sent.
+	 * @return  array
+	 */
+	private function fresh_run( array $only, $catalog, $details ) {
+		return array(
+			'state'       => 'running',
+			'run_id'      => wp_generate_uuid4(),
+			'cursor'      => 0,
+			'begun'       => false,
+			'total'       => SAMOMIND()->content->count_candidates( $only ),
+			'sent'        => 0,
+			'accepted'    => 0,
+			'unchanged'   => 0,
+			'refused'     => 0,
+			'started_at'  => time(),
+			'finished_at' => 0,
+			'message'     => '',
+			'only'        => empty( $only ) ? '' : $only[0],
+			'catalog'     => (bool) $catalog,
+			'details'     => (bool) $details,
+			'counted'     => true,
+			'skipped'     => 0,
+			'reasons'     => array(),
+			'total_end'   => 0,
+		);
+	}
 
 	/**
 	 * Start (or restart) a full sync and wake the worker.
@@ -322,29 +458,59 @@ class SAMOMIND_Sync {
 	 */
 	public function start_full_sync() {
 		$state                = $this->get_state();
-		$state['full']        = array(
-			'state'       => 'running',
-			'run_id'      => wp_generate_uuid4(),
-			'cursor'      => 0,
-			'begun'       => false,
-			'total'       => SAMOMIND()->content->count_candidates(),
-			'sent'        => 0,
-			'accepted'    => 0,
-			'unchanged'   => 0,
-			'refused'     => 0,
-			'started_at'  => time(),
-			'finished_at' => 0,
-			'message'     => '',
-			'only'        => '',
-			'catalog'     => SAMOMIND()->catalog->is_active(),
-		);
+		$state['full']        = $this->fresh_run( array(), SAMOMIND()->catalog->is_active(), SAMOMIND()->details->is_accepted() );
 		$state['batch_limit'] = 0;
 		$state['notice']      = '';
 		$this->save_state( $state );
 		$this->clear_retry();
 		// A full sync sends every product as it is now, so the one-time resend is not needed after it.
 		update_option( self::CARDS_OPTION, self::CARDS_VERSION, true );
+		update_option( self::REPAIR_OPTION, self::REPAIR_VERSION, true );
 		SAMOMIND()->scheduler->schedule_worker( 0 );
+	}
+
+	/**
+	 * After an update to 0.5.0, repair a site whose last full sync may have
+	 * missed items: one full sync of every type, started by itself through the
+	 * normal batches, limits and scheduler. It runs once. A full run of every
+	 * type that is already under way (such as the details re-send) is the
+	 * repair, so no second run starts. Nothing happens until the site is
+	 * connected and not paused; the next request tries again.
+	 *
+	 * @since   0.5.0
+	 * @return  void
+	 */
+	public function maybe_repair() {
+		if ( self::REPAIR_VERSION === get_option( self::REPAIR_OPTION, '' ) ) {
+			return;
+		}
+		$connection = SAMOMIND()->connection;
+		if ( ! $connection->is_connected() || $connection->is_blocked() ) {
+			return;
+		}
+		$full = $this->get_state()['full'];
+		if ( 'idle' === $full['state'] ) {
+			// Nothing was ever synced, so nothing was missed.
+			update_option( self::REPAIR_OPTION, self::REPAIR_VERSION, true );
+			return;
+		}
+		if ( $full['counted'] ) {
+			if ( '' === $full['only'] && 'complete' === $full['state'] ) {
+				update_option( self::REPAIR_OPTION, self::REPAIR_VERSION, true );
+				return;
+			}
+			if ( '' === $full['only'] && 'running' === $full['state'] ) {
+				// This run already covers every item.
+				update_option( self::REPAIR_OPTION, self::REPAIR_VERSION, true );
+				return;
+			}
+			if ( 'running' === $full['state'] ) {
+				// A run of one type is under way; this looks again when it has finished.
+				return;
+			}
+		}
+		// An older run, or one that stopped early: start again from the first item.
+		$this->start_full_sync();
 	}
 
 	/**
@@ -376,22 +542,7 @@ class SAMOMIND_Sync {
 			return;
 		}
 
-		$state['full']        = array(
-			'state'       => 'running',
-			'run_id'      => wp_generate_uuid4(),
-			'cursor'      => 0,
-			'begun'       => false,
-			'total'       => SAMOMIND()->content->count_candidates( array( 'product' ) ),
-			'sent'        => 0,
-			'accepted'    => 0,
-			'unchanged'   => 0,
-			'refused'     => 0,
-			'started_at'  => time(),
-			'finished_at' => 0,
-			'message'     => '',
-			'only'        => 'product',
-			'catalog'     => SAMOMIND()->catalog->is_active(),
-		);
+		$state['full']        = $this->fresh_run( array( 'product' ), SAMOMIND()->catalog->is_active(), SAMOMIND()->details->is_accepted() );
 		$state['batch_limit'] = 0;
 		$this->save_state( $state );
 		$this->clear_retry();
@@ -429,25 +580,52 @@ class SAMOMIND_Sync {
 			return;
 		}
 
-		$state['full']        = array(
-			'state'       => 'running',
-			'run_id'      => wp_generate_uuid4(),
-			'cursor'      => 0,
-			'begun'       => false,
-			'total'       => SAMOMIND()->content->count_candidates( array( 'product' ) ),
-			'sent'        => 0,
-			'accepted'    => 0,
-			'unchanged'   => 0,
-			'refused'     => 0,
-			'started_at'  => time(),
-			'finished_at' => 0,
-			'message'     => '',
-			'only'        => 'product',
-			'catalog'     => true,
-		);
+		$state['full']        = $this->fresh_run( array( 'product' ), true, SAMOMIND()->details->is_accepted() );
 		$state['batch_limit'] = 0;
 		$this->save_state( $state );
 		$catalog->mark_resend_running();
+		$this->clear_retry();
+		SAMOMIND()->scheduler->schedule_worker( 0 );
+	}
+
+	/**
+	 * When the details are accepted and have not been sent yet (a first
+	 * time, an update, or a save on the Details screen), send the synced types
+	 * once more in a full sync, through the normal batches and limits. The
+	 * run counts as done when it completes. Nothing happens while another
+	 * full sync is under way: this runs again when that has finished.
+	 *
+	 * @since   0.5.0
+	 * @param   bool $retry  True to start again a run that did not finish.
+	 * @return  void
+	 */
+	public function maybe_resend_details( $retry = false ) {
+		$details = SAMOMIND()->details;
+		if ( ! $details->resend_wanted( $retry ) ) {
+			return;
+		}
+		$connection = SAMOMIND()->connection;
+		if ( ! $connection->is_connected() || $connection->is_blocked() ) {
+			return;
+		}
+		$state = $this->get_state();
+		if ( 'running' === $state['full']['state'] ) {
+			return;
+		}
+
+		$scope                = $details->resend_scope();
+		$only                 = '' !== $scope && in_array( $scope, SAMOMIND()->content->get_post_types(), true ) ? array( $scope ) : array();
+		$state['full']        = $this->fresh_run( $only, SAMOMIND()->catalog->is_active(), true );
+		$state['batch_limit'] = 0;
+		$this->save_state( $state );
+		if ( empty( $only ) ) {
+			update_option( self::REPAIR_OPTION, self::REPAIR_VERSION, true );
+		}
+		$details->mark_resend_running();
+		// The run carries the catalog part too, so a catalog resend that waits is covered by it.
+		if ( SAMOMIND()->catalog->resend_wanted() && ( empty( $only ) || 'product' === $only[0] ) ) {
+			SAMOMIND()->catalog->mark_resend_running();
+		}
 		$this->clear_retry();
 		SAMOMIND()->scheduler->schedule_worker( 0 );
 	}
@@ -463,6 +641,7 @@ class SAMOMIND_Sync {
 		if ( 'product' === $state['full']['only'] ) {
 			update_option( self::CARDS_OPTION, self::CARDS_VERSION, true );
 		}
+		SAMOMIND()->details->note_full_sync_done( ! empty( $state['full']['details'] ), (string) $state['full']['only'] );
 		// A run that began with the catalog advertised carried the catalog part of every product it covered.
 		SAMOMIND()->catalog->note_full_sync_done( ! empty( $state['full']['catalog'] ) && in_array( $state['full']['only'], array( '', 'product' ), true ) );
 	}
@@ -965,6 +1144,9 @@ class SAMOMIND_Sync {
 			return;
 		}
 
+		// Once a day the shop is looked through again for lists, fields, tabs and tables.
+		SAMOMIND()->details->discovery->maybe_refresh();
+
 		$block = $connection->get_block();
 		// A suspended tenant or disabled source still checks in (5.4), a bad key does not.
 		$can_checkin = empty( $block['code'] ) || in_array( $block['code'], array( 'tenant_suspended', 'source_disabled' ), true );
@@ -972,6 +1154,7 @@ class SAMOMIND_Sync {
 		// An update to 0.4.1 resends the products once; this is the retry if that did not happen yet.
 		$this->maybe_resend_products();
 		$this->maybe_resend_catalog( true );
+		$this->maybe_resend_details( true );
 
 		if ( $can_checkin && $connection->is_checkin_due() ) {
 			$result = $connection->checkin( false );
@@ -1280,12 +1463,17 @@ class SAMOMIND_Sync {
 		$bytes     = 0;
 		$cursor    = (int) $full['cursor'];
 		$full_up   = false;
+		$skipped   = array();
 
 		do {
 			$ids = $content->get_candidate_ids( $cursor, self::SCAN_CHUNK, '' === $full['only'] ? array() : array( (string) $full['only'] ) );
 			foreach ( $ids as $id ) {
 				$document = $content->get_document( $id, $max_text );
-				if ( null !== $document && ! $this->add_to_batch( $documents, $bytes, $document ) ) {
+				if ( null === $document ) {
+					// Looked at and not sendable: it counts as checked, with its reason.
+					$reason             = $content->not_sendable_reason( $id );
+					$skipped[ $reason ] = ( isset( $skipped[ $reason ] ) ? $skipped[ $reason ] : 0 ) + 1;
+				} elseif ( ! $this->add_to_batch( $documents, $bytes, $document ) ) {
 					$full_up = true;
 					break;
 				}
@@ -1302,7 +1490,9 @@ class SAMOMIND_Sync {
 					'source_id' => $source_id,
 					'action'    => 'complete',
 				),
-				'key'      => SAMOMIND_Client::event_key( 'sync-complete', array( $full['run_id'] ) ),
+				'key'      => SAMOMIND_Client::event_key( 'sync-complete', array( $full['run_id'], (string) $cursor ) ),
+				'cursor'   => $cursor,
+				'skipped'  => $skipped,
 			);
 		}
 
@@ -1318,6 +1508,7 @@ class SAMOMIND_Sync {
 			),
 			'key'      => SAMOMIND_Client::event_key( 'sync', array( $full['run_id'], (string) $full['cursor'], (string) $cursor ) ),
 			'cursor'   => $cursor,
+			'skipped'  => $skipped,
 		);
 	}
 
@@ -1387,14 +1578,12 @@ class SAMOMIND_Sync {
 		$state = $this->get_state();
 
 		if ( 'sync_begin' === $request['type'] ) {
+			// The cursor the server returns is not used: it may belong to an older run (docs/SYNC_RUNS.md).
 			$state['full']['begun'] = true;
-			// 5.6: resume after the cursor the server stored for an interrupted sync.
-			if ( is_array( $result ) && isset( $result['cursor'] ) && ctype_digit( (string) $result['cursor'] ) ) {
-				$state['full']['cursor'] = (int) $result['cursor'];
-			}
 		} elseif ( 'sync_batch' === $request['type'] ) {
 			$state['full']['cursor'] = (int) $request['cursor'];
 			$state['full']['sent']  += count( $request['payload']['documents'] );
+			$state['full']           = $this->add_skipped( $state['full'], $request );
 			if ( is_array( $result ) ) {
 				$counts                      = self::count_results( $result );
 				$state['full']['accepted']  += $counts['queued'];
@@ -1409,8 +1598,11 @@ class SAMOMIND_Sync {
 				}
 			}
 		} elseif ( 'sync_complete' === $request['type'] ) {
+			$state['full']                = $this->add_skipped( $state['full'], $request );
+			$state['full']['cursor']      = (int) $request['cursor'];
 			$state['full']['state']       = 'complete';
 			$state['full']['finished_at'] = time();
+			$state['full']['total_end']   = SAMOMIND()->content->count_candidates( '' === $state['full']['only'] ? array() : array( (string) $state['full']['only'] ) );
 			$state['batch_limit']         = 0;
 			$this->note_resend_done( $state );
 			$this->save_state( $state );
@@ -1435,6 +1627,22 @@ class SAMOMIND_Sync {
 		}
 
 		$this->save_state( $state );
+	}
+
+	/**
+	 * Add the items a request looked at and could not send to the run's counts.
+	 *
+	 * @since   0.5.0
+	 * @param   array $full     The run state.
+	 * @param   array $request  The applied request.
+	 * @return  array  The run state.
+	 */
+	private function add_skipped( array $full, array $request ) {
+		foreach ( isset( $request['skipped'] ) ? (array) $request['skipped'] : array() as $reason => $count ) {
+			$full['skipped']           += (int) $count;
+			$full['reasons'][ $reason ] = ( isset( $full['reasons'][ $reason ] ) ? (int) $full['reasons'][ $reason ] : 0 ) + (int) $count;
+		}
+		return $full;
 	}
 
 	/**

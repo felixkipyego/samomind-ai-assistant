@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Samomind – AI Chatbot That Answers From Your Content 0.4.2\n"
+"Project-Id-Version: Samomind – AI Chatbot That Answers From Your Content 0.5.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/samomind-ai-assistant\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-05T15:44:55+00:00\n"
+"POT-Creation-Date: 2026-12-08T01:36:47+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: samomind-ai-assistant\n"
@@ -39,11 +39,11 @@ msgstr ""
 msgid "https://samomind.com"
 msgstr ""
 
-#: core/class-samomind-ai-assistant.php:137
+#: core/class-samomind-ai-assistant.php:155
 msgid "You are not allowed to clone this class."
 msgstr ""
 
-#: core/class-samomind-ai-assistant.php:148
+#: core/class-samomind-ai-assistant.php:166
 msgid "You are not allowed to unserialize this class."
 msgstr ""
 
@@ -53,26 +53,27 @@ msgstr ""
 
 #: core/includes/classes/class-samomind-admin.php:113
 #: core/includes/classes/class-samomind-admin.php:114
+#: core/includes/classes/class-samomind-details-admin.php:1205
 msgid "Samomind"
 msgstr ""
 
 #: core/includes/classes/class-samomind-admin.php:124
-#: core/includes/classes/class-samomind-admin.php:977
+#: core/includes/classes/class-samomind-admin.php:976
 msgid "Samomind Status"
 msgstr ""
 
 #: core/includes/classes/class-samomind-admin.php:125
-#: core/includes/classes/class-samomind-admin.php:987
+#: core/includes/classes/class-samomind-admin.php:986
 msgid "Status"
 msgstr ""
 
 #: core/includes/classes/class-samomind-admin.php:133
-#: core/includes/classes/class-samomind-admin.php:1176
+#: core/includes/classes/class-samomind-admin.php:1185
 msgid "Samomind Settings"
 msgstr ""
 
 #: core/includes/classes/class-samomind-admin.php:134
-#: core/includes/classes/class-samomind-run.php:180
+#: core/includes/classes/class-samomind-run.php:184
 msgid "Settings"
 msgstr ""
 
@@ -93,7 +94,9 @@ msgstr ""
 #: core/includes/classes/class-samomind-admin.php:589
 #: core/includes/classes/class-samomind-admin.php:653
 #: core/includes/classes/class-samomind-admin.php:682
-#: core/includes/classes/class-samomind-admin.php:770
+#: core/includes/classes/class-samomind-admin.php:769
+#: core/includes/classes/class-samomind-details-admin.php:219
+#: core/includes/classes/class-samomind-details-admin.php:246
 msgid "You do not have permission to do this."
 msgstr ""
 
@@ -111,7 +114,7 @@ msgid "Connected. The first sync has started in the background."
 msgstr ""
 
 #: core/includes/classes/class-samomind-admin.php:428
-#: core/includes/classes/class-samomind-admin.php:1375
+#: core/includes/classes/class-samomind-admin.php:1384
 msgid "Finish in your Samomind dashboard: click Allow next to your website address."
 msgstr ""
 
@@ -174,7 +177,7 @@ msgid "Secret saved. It will not be shown again."
 msgstr ""
 
 #: core/includes/classes/class-samomind-admin.php:595
-#: core/includes/classes/class-samomind-admin.php:1458
+#: core/includes/classes/class-samomind-admin.php:1467
 msgid "Order status is not available on multisite networks."
 msgstr ""
 
@@ -210,539 +213,544 @@ msgstr ""
 msgid "Updated order terms accepted. Order status is not switched on yet."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:743
+#: core/includes/classes/class-samomind-admin.php:742
 msgid "WooCommerce is active, but products are not synced. Tick Products under Samomind > Settings > What is synced."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:775
+#: core/includes/classes/class-samomind-admin.php:774
 msgid "Unknown notice."
 msgstr ""
 
 #. translators: %s: reason, for example "Disconnected from the Samomind dashboard."
-#: core/includes/classes/class-samomind-admin.php:830
+#: core/includes/classes/class-samomind-admin.php:829
 #, php-format
 msgid "Samomind: %s Nothing is sent until you click Connect."
 msgstr ""
 
 #. translators: 1: API message, 2: error code
-#: core/includes/classes/class-samomind-admin.php:837
+#: core/includes/classes/class-samomind-admin.php:836
 #, php-format
 msgid "Samomind sync is paused: %1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: last error
-#: core/includes/classes/class-samomind-admin.php:845
+#: core/includes/classes/class-samomind-admin.php:844
 #, php-format
 msgid "Samomind sync has been failing for more than 24 hours. Last error: %s"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:857
+#: core/includes/classes/class-samomind-admin.php:856
 msgid "Open Samomind status"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:890
+#: core/includes/classes/class-samomind-admin.php:889
 msgid "Not started"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:891
+#: core/includes/classes/class-samomind-admin.php:890
 msgid "Running"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:892
+#: core/includes/classes/class-samomind-admin.php:891
 msgid "Complete"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:893
+#: core/includes/classes/class-samomind-admin.php:892
 msgid "Stopped"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:920
+#: core/includes/classes/class-samomind-admin.php:919
 msgid "Pages that may be incomplete"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:922
+#: core/includes/classes/class-samomind-admin.php:921
 msgid "None. The text of every page the plugin has read looked complete."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:926
+#: core/includes/classes/class-samomind-admin.php:925
 msgid "pages were sent with text that may be missing something, because the plugin could not read their page builder layout fully. Open the page to check what the assistant can say about it. A developer can supply the text with the SAMOMIND/content/text filter."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:931
+#: core/includes/classes/class-samomind-admin.php:930
 msgid "Page"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:932
+#: core/includes/classes/class-samomind-admin.php:931
 msgid "Built with"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:933
+#: core/includes/classes/class-samomind-admin.php:932
+#: core/includes/classes/class-samomind-details-admin.php:1173
 msgid "Why"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:984
-#: core/includes/classes/class-samomind-admin.php:1229
+#: core/includes/classes/class-samomind-admin.php:983
+#: core/includes/classes/class-samomind-admin.php:1238
 msgid "Connection"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:990
+#: core/includes/classes/class-samomind-admin.php:989
 msgid "Connected, paused"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:992
+#: core/includes/classes/class-samomind-admin.php:991
 msgid "Connected"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:996
+#: core/includes/classes/class-samomind-admin.php:995
 msgid "Not connected"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1001
+#: core/includes/classes/class-samomind-admin.php:1000
 msgid "Site address"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1006
+#: core/includes/classes/class-samomind-admin.php:1005
 msgid "Source id"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1010
+#: core/includes/classes/class-samomind-admin.php:1009
 msgid "Connected since"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1014
+#: core/includes/classes/class-samomind-admin.php:1013
 msgid "Last check-in"
 msgstr ""
 
 #. translators: %s: status reported by Samomind
-#: core/includes/classes/class-samomind-admin.php:1020
+#: core/includes/classes/class-samomind-admin.php:1019
 #, php-format
 msgid "(Samomind reports: %s)"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1029
-msgid "Paused because"
+#: core/includes/classes/class-samomind-admin.php:1028
+msgid "Cart"
 msgstr ""
 
 #: core/includes/classes/class-samomind-admin.php:1035
+msgid "Paused because"
+msgstr ""
+
+#: core/includes/classes/class-samomind-admin.php:1041
 msgid "Last error"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1044
+#: core/includes/classes/class-samomind-admin.php:1050
 msgid "Sync now"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1045
+#: core/includes/classes/class-samomind-admin.php:1051
 msgid "Check in now"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1046
+#: core/includes/classes/class-samomind-admin.php:1052
 msgid "Reconcile now"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1047
+#: core/includes/classes/class-samomind-admin.php:1053
 msgid "Reconnect"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1048
-#: core/includes/classes/class-samomind-admin.php:1380
+#: core/includes/classes/class-samomind-admin.php:1054
+#: core/includes/classes/class-samomind-admin.php:1389
 msgid "Disconnect"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1048
+#: core/includes/classes/class-samomind-admin.php:1054
 msgid "Disconnect this site? Samomind removes every document it received from this site. Your settings stay."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1050
-#: core/includes/classes/class-samomind-admin.php:1399
+#: core/includes/classes/class-samomind-admin.php:1056
+#: core/includes/classes/class-samomind-admin.php:1408
 msgid "Connect"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1057
+#: core/includes/classes/class-samomind-admin.php:1063
 msgid "Sync"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1060
+#: core/includes/classes/class-samomind-admin.php:1066
 msgid "Full sync"
 msgstr ""
 
-#. translators: 1: documents sent, 2: published items
-#: core/includes/classes/class-samomind-admin.php:1067
-#, php-format
-msgid "last full sync: %1$d sent of about %2$d published items"
-msgstr ""
-
-#: core/includes/classes/class-samomind-admin.php:1074
+#: core/includes/classes/class-samomind-admin.php:1075
 msgid "Included on this site"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1077
+#: core/includes/classes/class-samomind-admin.php:1078
 msgid "Published items of the post types ticked under Settings, after filters. This is what the plugin keeps in step with Samomind; the figures below are about the last full sync."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1081
+#: core/includes/classes/class-samomind-admin.php:1082
 msgid "Last full sync"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1085
+#: core/includes/classes/class-samomind-admin.php:1086
 msgid "Documents"
 msgstr ""
 
-#. translators: 1: queued, 2: unchanged, 3: refused
-#: core/includes/classes/class-samomind-admin.php:1089
+#. translators: %s: number of documents
+#: core/includes/classes/class-samomind-admin.php:1090
 #, php-format
-msgid "Last full sync: %1$d accepted, %2$d unchanged, %3$d refused."
+msgid "Sent in the last full sync: %s."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1091
+#. translators: %s: reasons, such as "hidden from the catalog: 3"
+#: core/includes/classes/class-samomind-admin.php:1095
+#, php-format
+msgid "Not sendable: %s."
+msgstr ""
+
+#: core/includes/classes/class-samomind-admin.php:1098
 msgid "The Samomind API does not report a page count to the plugin; the dashboard shows the indexed count for this site."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1095
+#: core/includes/classes/class-samomind-admin.php:1102
 msgid "Reconcile"
 msgstr ""
 
 #. translators: 1: time, 2: missing, 3: stale, 4: deleted
-#: core/includes/classes/class-samomind-admin.php:1101
+#: core/includes/classes/class-samomind-admin.php:1108
 #, php-format
 msgid "(last %1$s: %2$d missing, %3$d stale, %4$d removed by Samomind)"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1107
+#: core/includes/classes/class-samomind-admin.php:1114
 msgid "Waiting to send"
 msgstr ""
 
 #. translators: 1: attempt number, 2: time
-#: core/includes/classes/class-samomind-admin.php:1113
+#: core/includes/classes/class-samomind-admin.php:1120
 #, php-format
 msgid "(attempt %1$d failed, next try %2$s)"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1120
+#: core/includes/classes/class-samomind-admin.php:1127
 msgid "Note"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1130
+#: core/includes/classes/class-samomind-admin.php:1139
 msgid "Request log"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1131
+#: core/includes/classes/class-samomind-admin.php:1140
 msgid "The last 200 requests to Samomind: time, endpoint, HTTP status and error code. Request bodies and credentials are never logged."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1133
+#: core/includes/classes/class-samomind-admin.php:1142
 msgid "No requests yet."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1138
+#: core/includes/classes/class-samomind-admin.php:1147
 msgid "Time"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1139
+#: core/includes/classes/class-samomind-admin.php:1148
 msgid "Endpoint"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1140
+#: core/includes/classes/class-samomind-admin.php:1149
 msgid "HTTP status"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1141
+#: core/includes/classes/class-samomind-admin.php:1150
 msgid "Code"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1149
+#: core/includes/classes/class-samomind-admin.php:1158
 msgid "network"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1155
+#: core/includes/classes/class-samomind-admin.php:1164
 msgid "Clear log"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1186
+#: core/includes/classes/class-samomind-admin.php:1195
 msgid "Advanced: enter keys manually"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1188
+#: core/includes/classes/class-samomind-admin.php:1197
 msgid "In the Samomind dashboard, open Channels > Website: WordPress > Advanced: show keys for manual setup and click \"Create an ingest key\". Copy the key id and the secret here. The secret is shown only once there."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1192
+#: core/includes/classes/class-samomind-admin.php:1201
 msgid "Ingest secret"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1196
-#: core/includes/classes/class-samomind-admin.php:1209
+#: core/includes/classes/class-samomind-admin.php:1205
+#: core/includes/classes/class-samomind-admin.php:1218
 msgid "Secret"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1199
+#: core/includes/classes/class-samomind-admin.php:1208
 msgid "Set by the SAMOMIND_API_SECRET constant in wp-config.php, which takes priority. Change it there."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1213
+#: core/includes/classes/class-samomind-admin.php:1222
 msgid "A secret is saved"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1215
+#: core/includes/classes/class-samomind-admin.php:1224
 msgid "No secret saved"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1219
+#: core/includes/classes/class-samomind-admin.php:1228
 msgid "The saved secret is never shown. Paste a new one to replace it. You can also define SAMOMIND_API_SECRET in wp-config.php instead."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1223
+#: core/includes/classes/class-samomind-admin.php:1232
 msgid "Replace secret"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1223
+#: core/includes/classes/class-samomind-admin.php:1232
 msgid "Save secret"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1232
+#: core/includes/classes/class-samomind-admin.php:1241
 msgid "Key id"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1240
+#: core/includes/classes/class-samomind-admin.php:1249
 msgid "API base URL"
 msgstr ""
 
 #. translators: %s: default API URL
-#: core/includes/classes/class-samomind-admin.php:1247
+#: core/includes/classes/class-samomind-admin.php:1256
 #, php-format
 msgid "Leave as %s unless Samomind asks you to use a staging address. The plugin sends requests only to this address."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1260
+#: core/includes/classes/class-samomind-admin.php:1269
 msgid "What is synced"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1263
-#: core/includes/classes/class-samomind-admin.php:1266
+#: core/includes/classes/class-samomind-admin.php:1272
+#: core/includes/classes/class-samomind-admin.php:1275
 msgid "Post types"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1280
+#: core/includes/classes/class-samomind-admin.php:1289
 msgid "Only published, public, not password-protected items of the ticked types are sent."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1281
+#: core/includes/classes/class-samomind-admin.php:1290
 msgid "We start with posts, pages and products. Tick other content types only if visitors ask about them."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1282
+#: core/includes/classes/class-samomind-admin.php:1291
 msgid "Unticking a type removes its items from Samomind: they are queued for deletion and sent in the background. Ticking it again adds them back at the next daily reconcile, or click \"Sync now\" on the Status page."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1287
+#: core/includes/classes/class-samomind-admin.php:1296
 msgid "Chat widget"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1290
+#: core/includes/classes/class-samomind-admin.php:1299
 msgid "Show the chat"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1295
+#: core/includes/classes/class-samomind-admin.php:1304
 msgid "Show the Samomind chat widget on this site"
 msgstr ""
 
 #. translators: %s: the site address, for example https://example.com
-#: core/includes/classes/class-samomind-admin.php:1301
+#: core/includes/classes/class-samomind-admin.php:1310
 #, php-format
 msgid "Before you turn this on, allow <code>%s</code> in the Samomind dashboard under Channels > Website: WordPress. The chat will not load on this site until you do."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1310
+#: core/includes/classes/class-samomind-admin.php:1319
 msgid "The chat is not showing yet: save a site key below."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1315
+#: core/includes/classes/class-samomind-admin.php:1324
 msgid "Site key"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1319
+#: core/includes/classes/class-samomind-admin.php:1328
 msgid "Filled in when you connect with a code. For a manual setup, copy it from Channels > Website: WordPress > Advanced: show keys for manual setup in the Samomind dashboard. Only the key, not a script tag."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1324
+#: core/includes/classes/class-samomind-admin.php:1333
 msgid "Save Settings"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1359
+#: core/includes/classes/class-samomind-admin.php:1368
 msgid "Connect to Samomind"
 msgstr ""
 
 #. translators: %s: the site's name in the Samomind dashboard
-#: core/includes/classes/class-samomind-admin.php:1367
+#: core/includes/classes/class-samomind-admin.php:1376
 #, php-format
 msgid "Connected to %s"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1369
+#: core/includes/classes/class-samomind-admin.php:1378
 msgid "Connected to Samomind"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1381
+#: core/includes/classes/class-samomind-admin.php:1390
 msgid "Use a new code"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1383
+#: core/includes/classes/class-samomind-admin.php:1392
 msgid "Disconnect clears the keys on this site only. To stop these keys working everywhere, create a new code in your Samomind dashboard."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1390
+#: core/includes/classes/class-samomind-admin.php:1399
 msgid "In your Samomind dashboard, open Channels > Website: WordPress and create a connection code. Paste it here. The code works once and expires soon."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1393
+#: core/includes/classes/class-samomind-admin.php:1402
 msgid "Connection code"
 msgstr ""
 
 #. translators: %s: version of the order-data terms, for example 2026-11-26
-#: core/includes/classes/class-samomind-admin.php:1420
+#: core/includes/classes/class-samomind-admin.php:1429
 #, php-format
 msgid "Order status: order data terms (version %s)"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1423
+#: core/includes/classes/class-samomind-admin.php:1432
 msgid "Before you switch on order status, please confirm that you accept these terms."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1425
+#: core/includes/classes/class-samomind-admin.php:1434
 msgid "Your customers can check only their own orders. A customer proves who they are with a 6-digit code that your shop emails to them, or by being signed in to your shop. After the code, they can see the orders placed with that email address; signed-in customers see the orders of their account. The assistant never decides who someone is."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1426
+#: core/includes/classes/class-samomind-admin.php:1435
 msgid "Samomind looks orders up live from your shop and keeps no copy of your orders. It never receives addresses, phone numbers or payment details. The email address and the code pass through Samomind only while the check runs and are not stored."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1427
+#: core/includes/classes/class-samomind-admin.php:1436
 msgid "The order number, status, dates and order total are always shown to a verified customer. You choose whether item names (with their product photos) and tracking details are also shown."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1428
+#: core/includes/classes/class-samomind-admin.php:1437
 msgid "You are the controller of your shop's order data, and Samomind processes it for you under Schedule 1 of the Samomind Terms of Service. You confirm that you have a lawful basis to let customers check their orders this way and that your shop's privacy notice tells them."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1429
+#: core/includes/classes/class-samomind-admin.php:1438
 msgid "Keep your orders key secret. If you think it has been exposed, replace it in the Samomind dashboard."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1430
+#: core/includes/classes/class-samomind-admin.php:1439
 msgid "The code emails are sent by your own shop, from its own email address."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1432
+#: core/includes/classes/class-samomind-admin.php:1441
 msgid "You can switch order status off at any time on this page."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1434
+#: core/includes/classes/class-samomind-admin.php:1443
 msgid "Terms of Service:"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1436
+#: core/includes/classes/class-samomind-admin.php:1445
 msgid "Privacy Policy:"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1456
+#: core/includes/classes/class-samomind-admin.php:1465
 msgid "Order status in the chat"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1460
+#: core/includes/classes/class-samomind-admin.php:1469
 msgid "Order status needs WooCommerce."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1463
+#: core/includes/classes/class-samomind-admin.php:1472
 msgid "Order status needs pretty permalinks. Go to Settings > Permalinks, pick any option other than Plain, save, and come back here."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1464
+#: core/includes/classes/class-samomind-admin.php:1473
 msgid "Open Permalinks"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1467
+#: core/includes/classes/class-samomind-admin.php:1476
 msgid "Let customers ask the assistant where their order is. A customer proves who they are with a code emailed from this shop, or by being logged in, and can then see all their orders. Off by default: nothing about orders is sent to Samomind until you switch this on."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1474
+#: core/includes/classes/class-samomind-admin.php:1483
 msgid "Updated order terms: customers can see all their orders after one code. Review and accept to switch this on."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1479
+#: core/includes/classes/class-samomind-admin.php:1488
 msgid "Accept the updated terms"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1488
+#: core/includes/classes/class-samomind-admin.php:1497
 msgid "Order status"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1492
+#: core/includes/classes/class-samomind-admin.php:1501
 msgid "Let customers check order status in the chat"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1497
+#: core/includes/classes/class-samomind-admin.php:1506
 msgid "Order-data terms"
 msgstr ""
 
 #. translators: %s: version of the order-data terms, for example 2026-11
-#: core/includes/classes/class-samomind-admin.php:1504
+#: core/includes/classes/class-samomind-admin.php:1513
 #, php-format
 msgid "You accepted version %s. Order status stays on. Accept the updated terms above to let customers see all their orders."
 msgstr ""
 
 #. translators: %s: version of the order-data terms, for example 2026-11-26
-#: core/includes/classes/class-samomind-admin.php:1513
+#: core/includes/classes/class-samomind-admin.php:1522
 #, php-format
 msgid "I accept the order-data terms (version %s)"
 msgstr ""
 
 #. translators: 1: name of the user, 2: date and time
-#: core/includes/classes/class-samomind-admin.php:1521
+#: core/includes/classes/class-samomind-admin.php:1530
 #, php-format
 msgid "Accepted by %1$s on %2$s."
 msgstr ""
 
 #. translators: 1: name of the user, 2: date and time
-#: core/includes/classes/class-samomind-admin.php:1521
+#: core/includes/classes/class-samomind-admin.php:1530
 msgid "a former user"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1529
+#: core/includes/classes/class-samomind-admin.php:1538
 msgid "Orders key"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1533
+#: core/includes/classes/class-samomind-admin.php:1542
 msgid "A key is saved"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1535
+#: core/includes/classes/class-samomind-admin.php:1544
 msgid "No key saved"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1539
+#: core/includes/classes/class-samomind-admin.php:1548
 msgid "A separate key from the ingest secret. In the Samomind dashboard, open Orders > Setup and click Create an orders key. The saved key is never shown; paste a new one to replace it."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1541
+#: core/includes/classes/class-samomind-admin.php:1550
 msgid "Remove the saved key (this switches order status off)"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1546
+#: core/includes/classes/class-samomind-admin.php:1555
 msgid "What the assistant may say"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1550
+#: core/includes/classes/class-samomind-admin.php:1559
 msgid "Share tracking (carrier, number and link, and the shipped date)"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1554
+#: core/includes/classes/class-samomind-admin.php:1563
 msgid "Share item names (with their product photos)"
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1556
+#: core/includes/classes/class-samomind-admin.php:1565
 msgid "The status, the dates and the order total are always shared with the customer who verified. Addresses, phone numbers, emails and payment details are never sent."
 msgstr ""
 
-#: core/includes/classes/class-samomind-admin.php:1560
+#: core/includes/classes/class-samomind-admin.php:1569
 msgid "Save order status settings"
 msgstr ""
 
@@ -760,6 +768,36 @@ msgstr ""
 
 #: core/includes/classes/class-samomind-builders.php:365
 msgid "very little text came out of a large page"
+msgstr ""
+
+#: core/includes/classes/class-samomind-cart.php:265
+msgid "Add to cart in the chat: ready."
+msgstr ""
+
+#: core/includes/classes/class-samomind-cart.php:268
+msgid "The WooCommerce Store API is not available on this site."
+msgstr ""
+
+#: core/includes/classes/class-samomind-cart.php:269
+msgid "Set a cart page in WooCommerce > Settings > Advanced."
+msgstr ""
+
+#: core/includes/classes/class-samomind-cart.php:270
+msgid "Set a checkout page in WooCommerce > Settings > Advanced."
+msgstr ""
+
+#: core/includes/classes/class-samomind-cart.php:271
+msgid "Your site must use https."
+msgstr ""
+
+#: core/includes/classes/class-samomind-cart.php:272
+msgid "Your cart or checkout page is on another site address."
+msgstr ""
+
+#. translators: %s: the reason in words
+#: core/includes/classes/class-samomind-cart.php:278
+#, php-format
+msgid "Add to cart in the chat: not available. %s"
 msgstr ""
 
 #: core/includes/classes/class-samomind-client.php:282
@@ -780,17 +818,658 @@ msgstr ""
 msgid "Samomind no longer knows this site; it may have been removed in the dashboard."
 msgstr ""
 
-#: core/includes/classes/class-samomind-connection.php:313
+#: core/includes/classes/class-samomind-connection.php:316
 msgid "Samomind did not return a source id."
 msgstr ""
 
-#: core/includes/classes/class-samomind-connection.php:357
-#: core/includes/classes/class-samomind-connection.php:417
+#: core/includes/classes/class-samomind-connection.php:361
+#: core/includes/classes/class-samomind-connection.php:422
 msgid "This site is not connected."
 msgstr ""
 
-#: core/includes/classes/class-samomind-connection.php:463
+#: core/includes/classes/class-samomind-connection.php:471
 msgid "Samomind no longer supports this plugin version. Update the plugin."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:74
+msgid "Details"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:81
+#: core/includes/classes/class-samomind-details-admin.php:395
+#: core/includes/classes/class-samomind-details-admin.php:1113
+msgid "Product and page details"
+msgstr ""
+
+#. translators: 1: number of products with a brand, 2: number of products with a spec table, 3: text about fields that wait
+#: core/includes/classes/class-samomind-details-admin.php:291
+#, php-format
+msgid "Samomind can now use your product lists, fields and spec tables. We found brands on %1$s and spec tables on %2$s.%3$s"
+msgstr ""
+
+#. translators: %s: number
+#: core/includes/classes/class-samomind-details-admin.php:292
+#: core/includes/classes/class-samomind-details-admin.php:293
+#, php-format
+msgid "%s product"
+msgid_plural "%s products"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of fields
+#: core/includes/classes/class-samomind-details-admin.php:296
+#: core/includes/classes/class-samomind-details-admin.php:528
+#, php-format
+msgid "%s field waits for your choice."
+msgid_plural "%s fields wait for your choice."
+msgstr[0] ""
+msgstr[1] ""
+
+#: core/includes/classes/class-samomind-details-admin.php:304
+#: core/includes/classes/class-samomind-details-admin.php:1365
+msgid "Review details"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:306
+msgid "Dismiss"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:400
+msgid "No content is synced yet. Choose it under Samomind > Settings > What is synced."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:423
+msgid "Content types"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:452
+msgid "products"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:456
+msgid "Checked again. The lists below are up to date."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:460
+msgid "Samomind is not using these details for this site yet. Your choices are saved and sent when it starts."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:465
+msgid "Choose what the assistant may use about each item, besides its text. Lists and fields you turn on can become filters, so customers can ask for \"batteries under 100,000\". Nothing private is ever sent."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:467
+msgid "Choose what the assistant may use about each item, besides its text. Nothing private is ever sent."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:469
+msgid "On posts and pages, details help the assistant answer questions. Filters are for products only, so there is no \"Use as\" column here."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:492
+msgid "Preview what we send for one product"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:492
+msgid "Preview what we send for one item"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:495
+msgid "Save changes"
+msgstr ""
+
+#. translators: %s: the type, for example products
+#: core/includes/classes/class-samomind-details-admin.php:503
+#, php-format
+msgid "Saving sends your %s again in the background."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:531
+msgid "Everything else below is set."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:531
+msgid "Review the fields."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:533
+msgid "Everything is set."
+msgstr ""
+
+#. translators: %s: how long ago, for example 10 minutes
+#: core/includes/classes/class-samomind-details-admin.php:538
+#, php-format
+msgid "Last checked %s ago."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:545
+msgid "Check again"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:565
+#: core/includes/classes/class-samomind-details-admin.php:1042
+#: core/includes/classes/class-samomind-details-admin.php:1225
+#: core/includes/classes/class-samomind-details-admin.php:1328
+msgid "Brand"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:566
+msgid "Customers often ask by brand. Tell us where your brands are kept."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:569
+msgid "Brand comes from"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:579
+msgid "Automatic: no brand list found"
+msgstr ""
+
+#. translators: 1: list name, 2: taxonomy name
+#: core/includes/classes/class-samomind-details-admin.php:581
+#, php-format
+msgid "Automatic: %1$s (%2$s)"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:598
+msgid "Do not send a brand"
+msgstr ""
+
+#. translators: 1: products with a brand, 2: all products, 3: example brand names
+#: core/includes/classes/class-samomind-details-admin.php:608
+#, php-format
+msgid "Found on %1$s of %2$s products, for example %3$s."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:656
+msgid "Product categories"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:657
+#: core/includes/classes/class-samomind-details-admin.php:861
+msgid "All"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:659
+msgid "Filter (always)"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:683
+msgid "Brand (see above)"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:692
+msgid "No products use it yet"
+msgstr ""
+
+#. translators: %s: the type, for example posts
+#: core/includes/classes/class-samomind-details-admin.php:694
+#, php-format
+msgid "No %s use it yet"
+msgstr ""
+
+#. translators: %s: list name
+#. translators: %s: field name
+#: core/includes/classes/class-samomind-details-admin.php:707
+#: core/includes/classes/class-samomind-details-admin.php:796
+#, php-format
+msgid "Send %s"
+msgstr ""
+
+#. translators: %s: list name
+#. translators: %s: field name
+#: core/includes/classes/class-samomind-details-admin.php:711
+#: core/includes/classes/class-samomind-details-admin.php:791
+#, php-format
+msgid "Use %s as"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:716
+#: core/includes/classes/class-samomind-details-admin.php:806
+#: core/includes/classes/class-samomind-details-admin.php:897
+msgid "Send"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:717
+msgid "List"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:718
+#: core/includes/classes/class-samomind-details-admin.php:810
+#: core/includes/classes/class-samomind-details-admin.php:900
+msgid "Products"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:719
+msgid "Examples"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:722
+#: core/includes/classes/class-samomind-details-admin.php:813
+msgid "Use as"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:725
+msgid "Product lists"
+msgstr ""
+
+#. translators: %s: type, for example Posts
+#: core/includes/classes/class-samomind-details-admin.php:725
+#, php-format
+msgid "%s lists"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:727
+msgid "Categories, tags and the other lists your shop uses to group products. A list used as a filter lets customers narrow results by it."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:727
+msgid "Categories, tags and the other lists used to group this content."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:729
+msgid "No lists found."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:749
+#: core/includes/classes/class-samomind-details-discovery.php:738
+#: core/includes/classes/class-samomind-details-discovery.php:742
+#: core/includes/classes/class-samomind-details-discovery.php:783
+msgid "Not identified"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:772
+msgid "Your choice"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:783
+#: core/includes/classes/class-samomind-details-admin.php:1007
+msgid "Text only"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:789
+msgid "Product code"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:807
+#: core/includes/classes/class-samomind-details-admin.php:1172
+msgid "Field"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:808
+#: core/includes/classes/class-samomind-details-admin.php:1151
+msgid "From"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:809
+msgid "Example"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:816
+msgid "Product fields"
+msgstr ""
+
+#. translators: %s: type, for example Posts
+#: core/includes/classes/class-samomind-details-admin.php:816
+#, php-format
+msgid "%s fields"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:818
+msgid "Extra fields on your products, from WooCommerce and from field plugins such as ACF. Fields we could not identify stay off until you turn them on."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:818
+msgid "Extra fields on this content, from field plugins such as ACF. Fields we could not identify stay off until you turn them on."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:820
+msgid "No custom fields found."
+msgstr ""
+
+#. translators: %s: number of fields
+#: core/includes/classes/class-samomind-details-admin.php:826
+#, php-format
+msgid "Never sent (%s field)"
+msgid_plural "Never sent (%s fields)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: core/includes/classes/class-samomind-details-admin.php:830
+msgid "These hold private business or customer data. They cannot be turned on."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:868
+msgid "Never sent: reviews hold customer names"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:876
+msgid "Not needed: sent as attributes, weight and dimensions"
+msgstr ""
+
+#. translators: %s: tab title
+#: core/includes/classes/class-samomind-details-admin.php:882
+#, php-format
+msgid "Send the %s tab"
+msgstr ""
+
+#. translators: 1: products that show the tab, 2: products checked
+#: core/includes/classes/class-samomind-details-admin.php:888
+#, php-format
+msgid "%1$s of %2$s checked"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:898
+msgid "Tab"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:899
+msgid "Added by"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:902
+msgid "Product page tabs"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:903
+msgid "The text in each tab a customer sees on a product page. We read them as a visitor who is not signed in."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:905
+msgid "No product page tabs found."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:920
+msgid "Specification tables"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:923
+msgid "Read spec tables"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:928
+msgid "Turn two-column tables in descriptions into details"
+msgstr ""
+
+#. translators: 1: products with a table, 2: all products
+#: core/includes/classes/class-samomind-details-admin.php:935
+#, php-format
+msgid "Found in %1$s of %2$s products."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:940
+msgid "Example: \"Nominal Energy | 16 kWh\" becomes Nominal Energy: 16 kWh, which customers can filter by."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:988
+msgid "Always sent"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1005
+msgid "Filter"
+msgstr ""
+
+#. translators: %s: name of a list, for example Capacities
+#: core/includes/classes/class-samomind-details-admin.php:1044
+#: core/includes/classes/class-samomind-details.php:736
+#, php-format
+msgid "%s list"
+msgstr ""
+
+#. translators: %s: name of a list, for example Capacities
+#: core/includes/classes/class-samomind-details-admin.php:1044
+msgid "Brand list"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1079
+msgid "Turn it on under Product fields"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1110
+msgid "product"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1110
+msgid "item"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1114
+msgid "Preview"
+msgstr ""
+
+#. translators: %s: product or item
+#: core/includes/classes/class-samomind-details-admin.php:1116
+#, php-format
+msgid "What we send for one %s"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1127
+msgid "or id"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1129
+msgid "Show"
+msgstr ""
+
+#. translators: %s: product or item
+#: core/includes/classes/class-samomind-details-admin.php:1130
+#, php-format
+msgid "Or open any %s and use the Samomind box on its edit screen."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1134
+msgid "Nothing to show. Only published items are sent."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1146
+msgid "Sent to Samomind"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1146
+msgid "Built as a visitor who is not signed in sees it."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1149
+msgid "Detail"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1150
+msgid "Value"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1155
+msgid "Nothing besides the text is sent for this item."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1158
+msgid "Price, sale price, stock status, photo and options are sent as before."
+msgstr ""
+
+#. translators: %s: product or item
+#: core/includes/classes/class-samomind-details-admin.php:1169
+#, php-format
+msgid "Not sent for this %s"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1177
+msgid "Nothing is held back for this item."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1179
+msgid "Back to details"
+msgstr ""
+
+#. translators: %s: product or item
+#: core/includes/classes/class-samomind-details-admin.php:1182
+#, php-format
+msgid "Edit this %s"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1218
+msgid "Only published items are sent to Samomind."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1227
+#: core/includes/classes/class-samomind-details.php:901
+msgid "Spec table"
+msgstr ""
+
+#. translators: %s: brand name
+#: core/includes/classes/class-samomind-details-admin.php:1235
+#, php-format
+msgid "Brand: %s"
+msgstr ""
+
+#. translators: %d: number of details
+#: core/includes/classes/class-samomind-details-admin.php:1241
+#, php-format
+msgid "From spec table: %d details"
+msgstr ""
+
+#. translators: %s: tab titles
+#: core/includes/classes/class-samomind-details-admin.php:1244
+#, php-format
+msgid "Tabs: %s"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1247
+msgid "No extra details for this item."
+msgstr ""
+
+#. translators: %s: field name
+#: core/includes/classes/class-samomind-details-admin.php:1252
+#, php-format
+msgid "%s is not sent. Decide in Details"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1268
+msgid "See everything we send"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1270
+msgid "Change what is sent for all products"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1270
+msgid "Change what is sent for all items"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1308
+msgid "Waiting for Samomind to accept details. Your choices are saved."
+msgstr ""
+
+#. translators: 1: items checked, 2: items in total
+#: core/includes/classes/class-samomind-details-admin.php:1312
+#, php-format
+msgid "Sending your items again: %1$s of %2$s."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1315
+msgid "Waiting to send your items again."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1317
+msgid "Done. Your items are up to date."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1321
+msgid "Product details"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1324
+msgid "Sending"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1331
+msgid "No brand list found"
+msgstr ""
+
+#. translators: 1: number of products, 2: list name
+#: core/includes/classes/class-samomind-details-admin.php:1334
+#, php-format
+msgid "%1$s products, from %2$s"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1343
+msgid "Lists used as filters"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1347
+msgid "Spec tables read"
+msgstr ""
+
+#. translators: %s: number of products
+#: core/includes/classes/class-samomind-details-admin.php:1353
+#, php-format
+msgid "In %s product"
+msgid_plural "In %s products"
+msgstr[0] ""
+msgstr[1] ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1355
+msgid "Off"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1361
+msgid "Waiting for your choice"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1370
+msgid "Could not read"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-admin.php:1371
+msgid "None. A tab or table we cannot read is named here."
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-discovery.php:402
+msgid "Weight"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details-discovery.php:411
+msgid "Dimensions"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details.php:604
+msgid "Description"
+msgstr ""
+
+#. translators: %s: tab title
+#: core/includes/classes/class-samomind-details.php:634
+#, php-format
+msgid "%s tab"
+msgstr ""
+
+#. translators: %s: number of characters
+#: core/includes/classes/class-samomind-details.php:637
+#, php-format
+msgid "%s characters of text"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details.php:640
+msgid "Product page tab"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details.php:770
+msgid "WooCommerce"
+msgstr ""
+
+#. translators: %s: where the field comes from, for example ACF
+#: core/includes/classes/class-samomind-details.php:791
+#, php-format
+msgid "%s field"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details.php:792
+msgid "Custom"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details.php:1000
+msgid "it could not be read"
+msgstr ""
+
+#: core/includes/classes/class-samomind-details.php:1005
+msgid "it showed no text"
 msgstr ""
 
 #: core/includes/classes/class-samomind-helpers.php:227
@@ -861,10 +1540,72 @@ msgstr ""
 msgid "Samomind returned an API address that is not https, so nothing was saved. Create a new code in your Samomind dashboard and try again."
 msgstr ""
 
-#: core/includes/classes/class-samomind-sync.php:1506
+#: core/includes/classes/class-samomind-sync.php:355
+msgid "No full sync yet."
+msgstr ""
+
+#: core/includes/classes/class-samomind-sync.php:359
+msgid "The last full sync was made by an earlier version. A new one runs by itself."
+msgstr ""
+
+#. translators: 1: items checked so far, 2: items to check
+#: core/includes/classes/class-samomind-sync.php:365
+#, php-format
+msgid "Full sync under way: %1$s of %2$s items checked."
+msgstr ""
+
+#. translators: 1: items checked, 2: items to check
+#: core/includes/classes/class-samomind-sync.php:368
+#, php-format
+msgid "Last full sync stopped after %1$s of %2$s items checked."
+msgstr ""
+
+#. translators: %s: number of items
+#: core/includes/classes/class-samomind-sync.php:371
+#, php-format
+msgid "Last full sync: all %s items checked."
+msgstr ""
+
+#. translators: 1: items changed, 2: items unchanged, 3: items refused
+#: core/includes/classes/class-samomind-sync.php:375
+#, php-format
+msgid "%1$s changed, %2$s unchanged, %3$s refused."
+msgstr ""
+
+#. translators: %s: number of items
+#: core/includes/classes/class-samomind-sync.php:378
+#, php-format
+msgid "%s not sendable."
+msgstr ""
+
+#: core/includes/classes/class-samomind-sync.php:381
+msgid "Items were added or removed while the run went on. Their own updates are sent as they happen."
+msgstr ""
+
+#: core/includes/classes/class-samomind-sync.php:395
+msgid "hidden from the catalog"
+msgstr ""
+
+#: core/includes/classes/class-samomind-sync.php:396
+msgid "out of stock and hidden by the shop"
+msgstr ""
+
+#: core/includes/classes/class-samomind-sync.php:397
+msgid "left out by a filter"
+msgstr ""
+
+#: core/includes/classes/class-samomind-sync.php:398
+msgid "no longer published"
+msgstr ""
+
+#: core/includes/classes/class-samomind-sync.php:399
+msgid "not sendable for another reason"
+msgstr ""
+
+#: core/includes/classes/class-samomind-sync.php:1714
 msgid "Samomind refused more pages because your plan's page limit is reached (plan_page_cap). Sync stopped. Upgrade the plan or remove pages in the Samomind dashboard, then click \"Sync now\"."
 msgstr ""
 
-#: core/includes/classes/class-samomind-sync.php:1522
+#: core/includes/classes/class-samomind-sync.php:1730
 msgid "Samomind refused some updates (off_site_url: the page address is not on the connected site)."
 msgstr ""

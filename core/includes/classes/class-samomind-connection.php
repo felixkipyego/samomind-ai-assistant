@@ -245,6 +245,7 @@ class SAMOMIND_Connection {
 
 		SAMOMIND()->sync->reset();
 		SAMOMIND()->catalog->forget();
+		SAMOMIND()->details->forget();
 		update_option(
 			self::OPTION,
 			array(
@@ -298,6 +299,8 @@ class SAMOMIND_Connection {
 		$payload = array_merge( $payload, SAMOMIND()->orders->payload_addition() );
 		// Catalog fields, only while Samomind advertises them (docs/CATALOG_CONTRACT.md A4).
 		$payload = SAMOMIND()->catalog->augment_request( $payload );
+		// Add to cart, only after Samomind accepted it (docs/CATALOG_CONTRACT.md, cart v1).
+		$payload = SAMOMIND()->cart->augment_request( $payload );
 
 		$result = SAMOMIND()->catalog->post( $this->client(), '/connect', $payload, SAMOMIND_Client::fresh_key( 'connect' ) );
 		// Contract 5.4: connect_conflict means "retry connect".
@@ -338,6 +341,7 @@ class SAMOMIND_Connection {
 
 		// What Samomind offers now decides what the first sync carries.
 		SAMOMIND()->catalog->read_advertisement( $result );
+		SAMOMIND()->details->read_accepts( $result );
 
 		// Contract 9: first sync on connect. Sync begin returns any stored cursor.
 		SAMOMIND()->sync->start_full_sync();
@@ -386,6 +390,7 @@ class SAMOMIND_Connection {
 		delete_option( self::OPTION );
 		SAMOMIND()->sync->reset();
 		SAMOMIND()->catalog->forget();
+		SAMOMIND()->details->forget();
 	}
 
 	/**
@@ -430,6 +435,8 @@ class SAMOMIND_Connection {
 		$payload = array_merge( $payload, SAMOMIND()->orders->payload_addition() );
 		// Catalog fields, only while Samomind advertises them (docs/CATALOG_CONTRACT.md A4).
 		$payload = SAMOMIND()->catalog->augment_request( $payload );
+		// Add to cart, only after Samomind accepted it (docs/CATALOG_CONTRACT.md, cart v1).
+		$payload = SAMOMIND()->cart->augment_request( $payload );
 		$key     = $manual
 			? SAMOMIND_Client::fresh_key( 'checkin' )
 			: SAMOMIND_Client::event_key( 'checkin', array( $state['source_id'], gmdate( 'Y-m-d-H' ) ) );
@@ -445,6 +452,7 @@ class SAMOMIND_Connection {
 		} else {
 			// A real answer says what is advertised now, and whether a catalog resend is asked for.
 			SAMOMIND()->catalog->read_advertisement( $result );
+			SAMOMIND()->details->read_accepts( $result );
 		}
 
 		$versions = isset( $result['supported_api_versions'] ) ? array_map( 'strval', (array) $result['supported_api_versions'] ) : $state['supported_versions'];

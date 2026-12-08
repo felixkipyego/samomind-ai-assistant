@@ -101,6 +101,10 @@ class SAMOMIND_Fake_Content extends SAMOMIND_Content {
 		);
 	}
 
+	public function not_sendable_reason( $post_id ) {
+		return in_array( (int) $post_id, $this->ineligible, true ) ? 'hidden' : 'gone';
+	}
+
 	public function get_inventory() {
 		$entries = array();
 		foreach ( $this->posts as $id => $eligible ) {
@@ -306,6 +310,11 @@ class SyncTest extends SAMOMIND_TestCase {
 			}
 		);
 		Functions\when( 'wp_generate_uuid4' )->justReturn( 'run-0001' );
+		Functions\when( 'number_format_i18n' )->alias(
+			function ( $number ) {
+				return number_format( $number );
+			}
+		);
 		// Another test may have defined the cache functions; this one has no cache to clear.
 		Functions\when( 'wp_cache_supports' )->justReturn( false );
 		Functions\when( 'sanitize_text_field' )->returnArg( 1 );
@@ -331,6 +340,8 @@ class SyncTest extends SAMOMIND_TestCase {
 			'sync'       => $this->sync,
 			'orders'     => new SAMOMIND_Fake_Orders(),
 			'catalog'    => new SAMOMIND_Catalog(),
+			'details'    => new SAMOMIND_Details(),
+			'cart'       => new SAMOMIND_Cart(),
 		);
 	}
 
@@ -543,7 +554,11 @@ class SyncTest extends SAMOMIND_TestCase {
 		$this->assertArrayNotHasKey( SAMOMIND_Sync::CARDS_OPTION, $this->options );
 	}
 
-	public function test_full_sync_resumes_after_the_server_cursor() {
+	/**
+	 * The begin request carries no run id, so a cursor the server returns may belong to an older
+	 * unfinished run. A run the plugin starts never skips items because of it.
+	 */
+	public function test_a_new_run_sends_every_item_when_the_server_holds_an_old_cursor() {
 		$this->content->posts    = array(
 			1  => true,
 			3  => true,
@@ -551,13 +566,278 @@ class SyncTest extends SAMOMIND_TestCase {
 		);
 		$this->client->responses = array(
 			array( 'state' => 'in_progress', 'cursor' => '3' ),
-			$this->queued( array( 10 ) ),
+			$this->queued( array( 1, 3, 10 ) ),
 		);
 
 		$this->sync->start_full_sync();
 		$this->sync->run();
 
-		$this->assertSame( array( '10' ), array_column( $this->client->calls[1]['payload']['documents'], 'external_id' ) );
+		$this->assertSame( array( '1', '3', '10' ), array_column( $this->client->calls[1]['payload']['documents'], 'external_id' ) );
+	}
+
+	/**
+	 * @dataProvider provide_resend_starters
+	 */
+	public function test_every_kind_of_new_run_starts_at_the_first_item_whatever_cursor_the_server_holds( $starter ) {
+		$this->content->posts = array(
+			1  => true,
+			3  => true,
+			10 => true,
+		);
+		$this->content->types = array(
+			1  => 'product',
+			3  => 'product',
+			10 => 'product',
+		);
+		$this->client->responses = array(
+			array( 'state' => 'in_progress', 'cursor' => '9' ),
+			$this->queued( array( 1, 3, 10 ) ),
+		);
+
+		$starter( $this );
+		$this->sync->run();
+
+		$this->assertSame( array( '1', '3', '10' ), array_column( $this->client->calls[1]['payload']['documents'], 'external_id' ) );
+	}
+
+	public function provide_resend_starters() {
+		return array(
+			'sync now'              => array(
+				function ( $test ) {
+					$test->sync_for_test()->start_full_sync();
+				},
+			),
+			'the 0.4.1 product run' => array(
+				function ( $test ) {
+					$test->forget_the_cards_flag();
+					$test->sync_for_test()->maybe_resend_products();
+				},
+			),
+		);
+	}
+
+	public function sync_for_test() {
+		return $this->sync;
+	}
+
+	public function forget_the_cards_flag() {
+		unset( $this->options[ SAMOMIND_Sync::CARDS_OPTION ] );
+	}
+
+	public function test_the_plugins_own_interrupted_run_carries_on_from_its_own_cursor() {
+		$this->content->posts    = array(
+			1  => true,
+			3  => true,
+			10 => true,
+		);
+		$this->client->responses = array(
+			array( 'state' => 'in_progress', 'cursor' => null ),
+			$this->queued( array( 1, 3, 10 ) ),
+		);
+		$this->sync->start_full_sync();
+		$state                   = $this->options[ SAMOMIND_Sync::STATE_OPTION ];
+		$state['full']['begun']  = true;
+		$state['full']['cursor'] = 3;
+		$this->options[ SAMOMIND_Sync::STATE_OPTION ] = $state;
+
+		$this->sync->run();
+
+		$this->assertSame( array( '10' ), array_column( $this->client->calls[0]['payload']['documents'], 'external_id' ) );
+	}
+
+	public function test_a_run_counts_what_it_checked_and_why_some_items_were_not_sendable() {
+		$this->content->posts      = array(
+			1 => true,
+			2 => false,
+			3 => true,
+			4 => false,
+			5 => true,
+		);
+		$this->content->ineligible = array( 2 );
+		$this->client->responses   = array(
+			array( 'state' => 'in_progress', 'cursor' => null ),
+			array(
+				'results' => array(
+					array( 'external_id' => '1', 'status' => 'queued' ),
+					array( 'external_id' => '3', 'status' => 'unchanged' ),
+					array( 'external_id' => '5', 'status' => 'refused', 'code' => 'off_site_url' ),
+				),
+			),
+		);
+
+		$this->sync->start_full_sync();
+		$this->sync->run();
+		$progress = $this->sync->get_progress();
+
+		$this->assertSame( 'complete', $progress['state'] );
+		$this->assertSame( 5, $progress['checked'] );
+		$this->assertSame( 3, $progress['sent'] );
+		$this->assertSame( 2, $progress['not_sendable'] );
+		$this->assertSame(
+			array(
+				'hidden' => 1,
+				'gone'   => 1,
+			),
+			$progress['reasons']
+		);
+		$this->assertSame( 100, $progress['percent'] );
+		$this->assertSame( 'Last full sync: all 5 items checked. 1 changed, 1 unchanged, 1 refused. 2 not sendable.', SAMOMIND_Sync::summary_line( $progress ) );
+	}
+
+	public function test_the_status_line_says_nothing_about_not_sendable_items_when_there_are_none() {
+		$this->content->posts    = array( 1 => true, 2 => true );
+		$this->client->responses = array(
+			array( 'state' => 'in_progress', 'cursor' => null ),
+			$this->queued( array( 1, 2 ), 'unchanged' ),
+		);
+
+		$this->sync->start_full_sync();
+		$this->sync->run();
+
+		$this->assertSame( 'Last full sync: all 2 items checked. 0 changed, 2 unchanged, 0 refused.', SAMOMIND_Sync::summary_line( $this->sync->get_progress() ) );
+	}
+
+	public function test_trailing_items_that_are_not_sendable_still_count_before_the_run_completes() {
+		$this->content->posts    = array( 1 => true, 2 => false, 3 => false );
+		$this->client->responses = array(
+			array( 'state' => 'in_progress', 'cursor' => null ),
+			$this->queued( array( 1 ) ),
+		);
+
+		$this->sync->start_full_sync();
+		$this->sync->run();
+		$progress = $this->sync->get_progress();
+
+		$this->assertSame( 3, $progress['checked'] );
+		$this->assertSame( $progress['total'], $progress['checked'] );
+		$this->assertSame( $progress['total_end'], $progress['checked'] );
+	}
+
+	public function test_items_added_while_the_run_went_on_are_said_in_one_line() {
+		$this->content->posts    = array( 1 => true );
+		$this->client->responses = array(
+			array( 'state' => 'in_progress', 'cursor' => null ),
+			$this->queued( array( 1 ) ),
+		);
+		$this->sync->start_full_sync();
+		// Two items appear before the run ends.
+		$this->content->posts = array( 1 => true, 0 => true, -1 => true );
+		$this->sync->run();
+
+		$this->assertStringContainsString( 'added or removed', SAMOMIND_Sync::summary_line( $this->sync->get_progress() ) );
+	}
+
+	public function test_a_run_that_stops_says_so_and_shows_what_it_checked() {
+		$this->content->posts    = array( 1 => true, 3 => true );
+		$this->client->responses = array(
+			array( 'state' => 'in_progress', 'cursor' => null ),
+			array(
+				'results' => array(
+					array( 'external_id' => '1', 'status' => 'queued' ),
+					array( 'external_id' => '3', 'status' => 'refused', 'code' => 'plan_page_cap' ),
+				),
+			),
+		);
+		$this->sync->start_full_sync();
+		$this->sync->run();
+
+		$progress = $this->sync->get_progress();
+		$this->assertSame( 'stopped', $progress['state'] );
+		$this->assertStringStartsWith( 'Last full sync stopped after 2 of 2 items checked.', SAMOMIND_Sync::summary_line( $progress ) );
+	}
+
+	private function an_old_run( $state, $only = '' ) {
+		$this->options[ SAMOMIND_Sync::STATE_OPTION ] = array(
+			'full' => array(
+				'state'  => $state,
+				'run_id' => 'old-run',
+				'cursor' => 9,
+				'begun'  => true,
+				'total'  => 3,
+				'sent'   => 1,
+				'only'   => $only,
+			),
+		);
+	}
+
+	public function test_a_site_whose_last_run_came_from_an_older_version_is_repaired_once_by_itself() {
+		$this->content->posts = array( 1 => true, 3 => true, 10 => true );
+		$this->an_old_run( 'complete' );
+
+		$this->sync->maybe_repair();
+
+		$state = $this->sync->get_state()['full'];
+		$this->assertSame( 'running', $state['state'] );
+		$this->assertSame( 0, $state['cursor'] );
+		$this->assertSame( '', $state['only'] );
+		$this->assertSame( SAMOMIND_Sync::REPAIR_VERSION, get_option( SAMOMIND_Sync::REPAIR_OPTION, '' ) );
+
+		// It runs once: after it has finished nothing starts again.
+		$this->client->responses = array(
+			array( 'state' => 'in_progress', 'cursor' => '9' ),
+			$this->queued( array( 1, 3, 10 ), 'unchanged' ),
+		);
+		$this->sync->run();
+		$calls = count( $this->client->calls );
+		$this->sync->maybe_repair();
+		$this->sync->run();
+		$this->assertSame( 'complete', $this->sync->get_state()['full']['state'] );
+		$this->assertSame( array( '1', '3', '10' ), array_column( $this->client->calls[1]['payload']['documents'], 'external_id' ) );
+		$this->assertSame( $calls, count( $this->client->calls ), 'No second full run.' );
+	}
+
+	public function test_an_older_run_that_never_finished_is_replaced_and_starts_at_the_first_item() {
+		$this->content->posts = array( 1 => true, 3 => true, 10 => true );
+		$this->an_old_run( 'running' );
+
+		$this->sync->maybe_repair();
+
+		$state = $this->sync->get_state()['full'];
+		$this->assertSame( 'running', $state['state'] );
+		$this->assertFalse( $state['begun'] );
+		$this->assertSame( 0, $state['cursor'] );
+		$this->assertNotSame( 'old-run', $state['run_id'] );
+	}
+
+	public function test_a_full_run_that_is_already_going_is_the_repair() {
+		$this->content->posts = array( 1 => true );
+		$this->an_old_run( 'complete' );
+		$this->options[ SAMOMIND_Sync::CARDS_OPTION ] = SAMOMIND_Sync::CARDS_VERSION;
+		$this->sync->start_full_sync();
+		$run_id = $this->sync->get_state()['full']['run_id'];
+		unset( $this->options[ SAMOMIND_Sync::REPAIR_OPTION ] );
+
+		$this->sync->maybe_repair();
+
+		$this->assertSame( $run_id, $this->sync->get_state()['full']['run_id'] );
+		$this->assertSame( SAMOMIND_Sync::REPAIR_VERSION, get_option( SAMOMIND_Sync::REPAIR_OPTION, '' ) );
+	}
+
+	public function test_a_run_of_one_type_that_is_going_does_not_count_as_the_repair() {
+		$this->content->posts = array( 1 => true );
+		$this->content->types = array( 1 => 'product' );
+		$this->an_old_run( 'complete' );
+		unset( $this->options[ SAMOMIND_Sync::CARDS_OPTION ] );
+		$this->sync->maybe_resend_products();
+
+		$this->sync->maybe_repair();
+
+		$this->assertSame( 'product', $this->sync->get_state()['full']['only'] );
+		$this->assertArrayNotHasKey( SAMOMIND_Sync::REPAIR_OPTION, $this->options, 'Looks again when that run has ended.' );
+	}
+
+	public function test_the_repair_waits_until_the_site_is_connected_and_skips_a_site_that_never_synced() {
+		$this->content->posts = array( 1 => true );
+		$this->an_old_run( 'complete' );
+		unset( $this->options['samomind_connection'] );
+		$this->sync->maybe_repair();
+		$this->assertArrayNotHasKey( SAMOMIND_Sync::REPAIR_OPTION, $this->options );
+
+		$this->options['samomind_connection'] = array( 'source_id' => '8c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f' );
+		unset( $this->options[ SAMOMIND_Sync::STATE_OPTION ] );
+		$this->sync->maybe_repair();
+		$this->assertSame( 'idle', $this->sync->get_state()['full']['state'] );
+		$this->assertSame( SAMOMIND_Sync::REPAIR_VERSION, get_option( SAMOMIND_Sync::REPAIR_OPTION, '' ) );
 	}
 
 	public function test_server_error_is_retried_later_with_the_same_key() {

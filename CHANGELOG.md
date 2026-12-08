@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.5.0 (release candidate)
+
+Product and page details. Contract: docs/CATALOG_CONTRACT.md (SamoMind 2bd2e1b, "details v1",
+A7, plus the plugin-side rules D1 to D5).
+
+- New: `details` and `tabs` on every pushed document and `category_paths` in the
+  catalog part, each sent only after a connect or check-in answer carries
+  `accepts` "details_v1" (and, for the paths, `catalog.api` "category_paths").
+  Against an older Samomind every request is what 0.4.2 sends, apart from the brand.
+- New: Samomind > Details. Lists (taxonomies), custom fields (ACF, Meta Box, Pods,
+  JetEngine, Toolset, registered meta, WooCommerce weight, dimensions and known
+  identifier fields), product page tabs and spec tables, each with the owner's
+  choice. A never-send list cannot be turned on. Preview, an edit screen box, a
+  first run notice, a count bubble and a Status card.
+- New: two-column tables in the description and the tab texts are read as exact
+  name and value pairs (plain tables and TablePress).
+- New: one resend of the synced types after the handshake first appears, after an
+  update and after a save on the Details screen, through the existing resend way.
+- Fixed: the brand is read from the owner's choice, WooCommerce's brand list, the
+  shop's own brand list or the brand attribute, the most specific term first.
+- Changed: if a request with these fields is refused as invalid, the plugin stops
+  sending them and sends that request once without them.
+- Fix-up before release: the Details footer uses WordPress's submit row and shows the note on
+  every tab; spec table rows that are feature lists, option lists or long text are sent as
+  `use` "text", not "filter"; `capabilities.cart` (cart v1) on connect and check-in after
+  `accepts` "cart_v1", with a Status line; `data-samomind-page-item` on the widget tag of a
+  single synced item. Contract: docs/CATALOG_CONTRACT.md ("Cart v1 and page item").
+
 ## 0.4.2 (release candidate)
 
 Catalog fields and the live check (F-45 / F-16). Contract: docs/CATALOG_CONTRACT.md

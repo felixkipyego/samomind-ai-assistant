@@ -284,6 +284,32 @@ class SAMOMIND_Content {
 	}
 
 	/**
+	 * Why a post that a full sync looked at has no document.
+	 *
+	 * @since   0.5.0
+	 * @param   int $post_id  Post id.
+	 * @return  string  gone, excluded, hidden, out_of_stock or other.
+	 */
+	public function not_sendable_reason( $post_id ) {
+		$post = get_post( $post_id );
+		if ( ! $post instanceof WP_Post || 'publish' !== $post->post_status || '' !== (string) $post->post_password || ! $this->is_tracked_type( $post->post_type ) ) {
+			return 'gone';
+		}
+		if ( in_array( (int) $post->ID, $this->get_excluded_ids(), true ) ) {
+			return 'excluded';
+		}
+		if ( 'product' === $post->post_type ) {
+			if ( 'hidden' === $this->product_visibilities( array( $post->ID ) )[ (int) $post->ID ] ) {
+				return 'hidden';
+			}
+			if ( in_array( (int) $post->ID, $this->out_of_stock_hidden_ids( array( $post->ID ) ), true ) ) {
+				return 'out_of_stock';
+			}
+		}
+		return 'other';
+	}
+
+	/**
 	 * Build the document of an eligible post in the current context.
 	 *
 	 * @since   0.4.2
@@ -315,6 +341,17 @@ class SAMOMIND_Content {
 			}
 		}
 
+		// Details and tabs, only after Samomind said it takes them (docs/CATALOG_CONTRACT.md, details v1).
+		if ( SAMOMIND()->details->is_accepted() ) {
+			$extra = SAMOMIND()->details->build( $post, isset( $data['content_html'] ) ? (string) $data['content_html'] : '' );
+			if ( ! empty( $extra['details'] ) ) {
+				$document['details'] = $extra['details'];
+			}
+			if ( ! empty( $extra['tabs'] ) ) {
+				$document['tabs'] = $this->tabs_within_allowance( $extra['tabs'], $document['text'], (int) $max_text_chars );
+			}
+		}
+
 		SAMOMIND()->builders->note_quality(
 			$post->ID,
 			$data['builder'],
@@ -322,6 +359,31 @@ class SAMOMIND_Content {
 		);
 
 		return $document;
+	}
+
+	/**
+	 * Keep the tabs inside what is left of the document's text allowance:
+	 * the text and every tab together stay within it, and the last tab is
+	 * cut first (the API drops them the same way).
+	 *
+	 * @since   0.5.0
+	 * @param   array  $tabs            Tabs with title and text.
+	 * @param   string $text            The document's own text.
+	 * @param   int    $max_text_chars  The API's text limit.
+	 * @return  array
+	 */
+	private function tabs_within_allowance( array $tabs, $text, $max_text_chars ) {
+		$room = max( 0, $max_text_chars - mb_strlen( (string) $text, 'UTF-8' ) );
+		$kept = array();
+		foreach ( $tabs as $tab ) {
+			$length = mb_strlen( $tab['text'], 'UTF-8' );
+			if ( $length > $room ) {
+				break;
+			}
+			$room  -= $length;
+			$kept[] = $tab;
+		}
+		return $kept;
 	}
 
 	/**

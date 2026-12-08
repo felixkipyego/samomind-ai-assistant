@@ -10,7 +10,7 @@ require_once ABSPATH . 'wp-admin/includes/template.php';
 
 global $wpdb;
 
-smoke_check( 'new files are running (' . SAMOMIND_VERSION . ')', '0.4.2' === SAMOMIND_VERSION );
+smoke_check( 'new files are running (' . SAMOMIND_VERSION . ')', '0.5.0' === SAMOMIND_VERSION );
 
 // Keys and settings stay.
 smoke_check( 'key id stays', SMOKE_KEY_ID === get_option( 'samomind_key_id' ) );
@@ -21,7 +21,7 @@ smoke_check( 'the secret is still not autoloaded', ! isset( wp_load_alloptions()
 smoke_check( 'still connected', SAMOMIND()->connection->is_connected() );
 smoke_check( 'the widget is still on', SAMOMIND()->helpers->widget_is_active() );
 
-// What 0.4.2 needs, with no activation hook. A site from 0.4.1 already has the updated order terms and its cards resend is done.
+// What 0.5.0 needs, with no activation hook. A site from 0.4.1 already has the updated order terms and its cards resend is done.
 $from_0_4_1 = version_compare( (string) get_option( 'smoke_from_version', '0.4.0' ), '0.4.1', '>=' );
 // A site that starts before 0.4.0 has no order status yet: the shop switches it on, with the 2026-11 terms, after the update.
 $from_before_orders = version_compare( (string) get_option( 'smoke_from_version', '0.4.0' ), '0.4.0', '<' );
@@ -41,26 +41,27 @@ smoke_check( 'order status is still enabled with the earlier terms', SAMOMIND()-
 smoke_check( 'order history follows the accepted terms', $from_0_4_1 === SAMOMIND()->orders->capabilities()['history'] );
 smoke_check( 'the orders table is there', SAMOMIND_Orders_State::DB_VERSION === (string) get_option( 'samomind_orders_db_version', '' ) );
 
-// The one-time resend of every product (0.4.1), started by the update from 0.4.0 or before.
-if ( $from_0_4_1 ) {
-	smoke_check( 'the update from 0.4.1 queues no product resend', 'running' !== SAMOMIND()->sync->get_state()['full']['state'] && SAMOMIND_Sync::CARDS_VERSION === get_option( SAMOMIND_Sync::CARDS_OPTION, '' ) );
-} else {
-	$state = SAMOMIND()->sync->get_state();
-	smoke_check( 'the update queued a resend of the products only', 'running' === $state['full']['state'] && 'product' === $state['full']['only'] );
-	smoke_check( 'it is not marked done before it ran', SAMOMIND_Sync::CARDS_VERSION !== get_option( SAMOMIND_Sync::CARDS_OPTION, '' ) );
-	$progress = smoke_run_sync_to_the_end();
-	smoke_check( 'the resend ran to the end (' . $progress['sent'] . ' sent)', 'complete' === $progress['state'] && 2 === $progress['sent'] && 0 === $progress['refused'] );
-	smoke_check( 'it sent products only', count( $GLOBALS['smoke_documents'] ) === 2 && array( 'product' ) === array_values( array_unique( array_column( $GLOBALS['smoke_documents'], 'kind' ) ) ) );
-	$cards = array_values( $GLOBALS['smoke_documents'] );
-	smoke_check( 'each product carries the three card fields', isset( $cards[0]['fields']['image_url'] ) || array_key_exists( 'image_url', (array) $cards[0]['fields'] ) );
-	smoke_check( 'the prices are shown as the shop shows them', in_array( $cards[0]['fields']['price_display'], array( '$10.00', '$25.00' ), true ) && null === $cards[0]['fields']['regular_price_display'] && null === $cards[0]['fields']['image_url'] );
-	smoke_check( 'it is marked done', SAMOMIND_Sync::CARDS_VERSION === get_option( SAMOMIND_Sync::CARDS_OPTION, '' ) );
-	$before = count( $GLOBALS['smoke_documents'] );
-	$GLOBALS['smoke_documents'] = array();
-	SAMOMIND()->sync->maybe_resend_products();
-	smoke_run_sync_to_the_end();
-	smoke_check( 'it runs once: nothing more is sent the second time', array() === $GLOBALS['smoke_documents'] && 2 === $before && 'complete' === SAMOMIND()->sync->get_state()['full']['state'] );
-}
+// The update starts one full sync of every type by itself (the repair of 0.5.0). From 0.4.0 or before it also covers the
+// one-time product resend of 0.4.1, so no second run starts. Nobody clicked anything.
+$state = SAMOMIND()->sync->get_state();
+smoke_check( 'the update started one full sync of every type by itself', 'running' === $state['full']['state'] && '' === $state['full']['only'] && ! $state['full']['begun'] && 0 === (int) $state['full']['cursor'] );
+smoke_check( 'the product resend of 0.4.1 is covered by it, not run apart', SAMOMIND_Sync::CARDS_VERSION === get_option( SAMOMIND_Sync::CARDS_OPTION, '' ) );
+smoke_check( 'the repair is recorded as started', SAMOMIND_Sync::REPAIR_VERSION === get_option( SAMOMIND_Sync::REPAIR_OPTION, '' ) );
+$GLOBALS['smoke_requests'] = array();
+$progress = smoke_run_sync_to_the_end();
+$syncs    = count( array_filter( $GLOBALS['smoke_requests'], function ( $path ) { return '/api/v1/ingest/sync' === $path; } ) );
+smoke_check( 'it ran to the end (' . $progress['sent'] . ' sent, ' . $progress['checked'] . ' of ' . $progress['total_end'] . ' items checked)', 'complete' === $progress['state'] && 0 === $progress['refused'] && $progress['checked'] === $progress['total_end'] && $progress['sent'] > 0 );
+smoke_check( 'only one full sync ran (begin and complete, ' . $syncs . ' requests)', 2 === $syncs );
+smoke_check( 'it sent every item once', count( $GLOBALS['smoke_documents'] ) === $progress['sent'] );
+smoke_check( 'the products are in it', in_array( 'product', array_column( $GLOBALS['smoke_documents'], 'kind' ), true ) );
+$cards = array_values( array_filter( $GLOBALS['smoke_documents'], function ( $document ) { return 'product' === $document['kind']; } ) );
+smoke_check( 'each product carries the three card fields', array_key_exists( 'image_url', (array) $cards[0]['fields'] ) );
+smoke_check( 'the prices are shown as the shop shows them', in_array( $cards[0]['fields']['price_display'], array( '$10.00', '$25.00' ), true ) && null === $cards[0]['fields']['regular_price_display'] && null === $cards[0]['fields']['image_url'] );
+$GLOBALS['smoke_documents'] = array();
+SAMOMIND()->sync->maybe_repair();
+SAMOMIND()->sync->maybe_resend_products();
+smoke_run_sync_to_the_end();
+smoke_check( 'it runs once: nothing more is sent the second time', array() === $GLOBALS['smoke_documents'] && 'complete' === SAMOMIND()->sync->get_state()['full']['state'] );
 $orders_table = SAMOMIND_Orders_State::table();
 $table_exists = function () use ( $wpdb, $orders_table ) {
 	return $orders_table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $orders_table ) );
@@ -146,6 +147,43 @@ SAMOMIND()->catalog->read_advertisement( array( 'catalog' => array( 'api' => arr
 smoke_check( 'an advertisement is remembered', SAMOMIND()->catalog->get_state()['api'] && ! SAMOMIND()->catalog->is_active() );
 SAMOMIND()->catalog->read_advertisement( array() );
 smoke_check( 'a response without it turns the catalog off again', ! SAMOMIND()->catalog->get_state()['api'] );
+
+
+// 0.5.0: nothing about details is on until the service says "details_v1", the Details screen loads, and one resend follows the handshake.
+smoke_check( 'details are not accepted after the update', ! SAMOMIND()->details->is_accepted() && ! SAMOMIND()->details->resend_wanted() );
+$details_admin = new SAMOMIND_Details_Admin();
+$details_admin->register_menu();
+set_current_screen( 'samomind_page_samomind-details' );
+$_GET = array( 'page' => 'samomind-details', 'type' => 'page' );
+ob_start();
+$details_admin->render_page();
+$details_page = (string) ob_get_clean();
+smoke_check( 'the Details screen loads after the update', false !== strpos( $details_page, 'Product and page details' ) && false !== strpos( $details_page, 'Samomind is not using these details for this site yet' ) );
+ob_start();
+$details_admin->render_status_card();
+smoke_check( 'the Status card for details loads', false !== strpos( (string) ob_get_clean(), 'Waiting for Samomind to accept details' ) );
+$GLOBALS['smoke_documents'] = array();
+SAMOMIND()->sync->start_full_sync();
+smoke_run_sync_to_the_end();
+$plain = true;
+foreach ( $GLOBALS['smoke_documents'] as $document ) {
+	$plain = $plain && ! isset( $document['details'] ) && ! isset( $document['tabs'] );
+}
+smoke_check( 'a sync before the handshake carries no details or tabs', $plain && count( $GLOBALS['smoke_documents'] ) >= 4 );
+
+SAMOMIND()->details->read_accepts( array( 'accepts' => array( 'details_v1' ) ) );
+smoke_check( 'the handshake asks for one resend', SAMOMIND()->details->resend_wanted() );
+$GLOBALS['smoke_documents'] = array();
+SAMOMIND()->sync->maybe_resend_details();
+$progress = smoke_run_sync_to_the_end();
+smoke_check( 'the resend ran to the end (' . $progress['sent'] . ' sent)', 'complete' === $progress['state'] && $progress['sent'] >= 4 && 0 === $progress['refused'] );
+smoke_check( 'the resend is marked done', 'none' === SAMOMIND()->details->get_state()['resend'] && ! SAMOMIND()->details->resend_wanted() );
+$GLOBALS['smoke_documents'] = array();
+SAMOMIND()->details->read_accepts( array( 'accepts' => array( 'details_v1' ) ) );
+SAMOMIND()->sync->maybe_resend_details();
+smoke_check( 'the same offer again sends nothing more', array() === $GLOBALS['smoke_documents'] && ! SAMOMIND()->sync->has_work() );
+SAMOMIND()->details->read_accepts( array() );
+smoke_check( 'a response without the word turns details off', ! SAMOMIND()->details->is_accepted() );
 
 // A check-in and a full sync run, with a new page in the mix.
 $checkin = SAMOMIND()->connection->checkin( true );

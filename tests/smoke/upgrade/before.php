@@ -7,7 +7,7 @@
 
 require __DIR__ . '/mock-samomind.php';
 
-smoke_check( 'old plugin is running', defined( 'SAMOMIND_VERSION' ) && '0.4.2' !== SAMOMIND_VERSION );
+smoke_check( 'old plugin is running', defined( 'SAMOMIND_VERSION' ) && '0.5.0' !== SAMOMIND_VERSION );
 
 // A shop with pretty permalinks, which order status needs.
 update_option( 'permalink_structure', '/%postname%/' );

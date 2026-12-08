@@ -19,7 +19,7 @@
 			$table.attr( 'data-state', data.state );
 			$table.find( '.samomind-sync-label' ).text( data.label );
 			$table.find( '.samomind-progress' ).val( data.percent );
-			$table.find( '.samomind-sync-count' ).text( data.sent + ' / ' + data.total );
+			$table.find( '.samomind-sync-count' ).text( data.line );
 			$table.find( '.samomind-sync-message' ).text( data.message );
 			$table.find( '.samomind-pending' ).text( data.pending );
 			$table.find( '.samomind-reconcile-label' ).text( data.reconcile );

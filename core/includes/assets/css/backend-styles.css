@@ -89,3 +89,17 @@
 	margin: 0 0 8px 20px;
 	list-style: decimal;
 }
+
+/* ---- Details screen ---- */
+.samomind-card .wp-list-table { margin-top: 12px; }
+.samomind-card .wp-list-table td,
+.samomind-card .wp-list-table th { vertical-align: top; }
+.samomind-card .samomind-off td { color: #787c82; }
+.samomind-card .samomind-badge { margin-left: 4px; }
+.samomind-card details ul { margin-left: 18px; list-style: disc; }
+.samomind-card .wp-list-table .column-cb { width: 4em; }
+.samomind-admin-wrap p.submit .button-link { margin-left: 12px; line-height: 30px; vertical-align: middle; }
+@media (max-width: 782px) {
+  .samomind-admin-wrap p.submit .button-link { display: block; margin: 12px 0 0; line-height: 1.4; }
+}
+.samomind-preview-form .description { margin-left: 8px; }
