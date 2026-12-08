@@ -56,9 +56,9 @@ class SAMOMIND_CLI {
 			array( 'Server status', $state['server_status'] ),
 			array( 'Paused', empty( $block['code'] ) ? 'no' : $block['code'] . ': ' . $block['message'] ),
 			array( 'Last error', $state['last_error'] ),
-			array( 'Full sync', $progress['state'] . ' (' . $progress['sent'] . ' of about ' . $progress['total'] . ' sent)' ),
+			array( 'Full sync', $progress['state'] ),
 			array( 'Last full sync', $progress['finished_at'] ? gmdate( 'c', $progress['finished_at'] ) : 'never' ),
-			array( 'Last full sync result', $progress['accepted'] . ' accepted, ' . $progress['unchanged'] . ' unchanged, ' . $progress['refused'] . ' refused' ),
+			array( 'Last full sync result', SAMOMIND_Sync::summary_line( $progress ) ),
 			array( 'Reconcile', $progress['reconcile']['state'] ),
 			array( 'Waiting to send', (string) $progress['pending'] ),
 			array( 'Scheduler', SAMOMIND()->scheduler->uses_action_scheduler() ? 'Action Scheduler' : 'WP-Cron' ),
@@ -139,7 +139,7 @@ class SAMOMIND_CLI {
 		if ( 'stopped' === $progress['state'] ) {
 			WP_CLI::error( 'Sync stopped: ' . $progress['message'] );
 		}
-		WP_CLI::success( sprintf( 'Full sync %s: %d sent, %d accepted, %d unchanged, %d refused.', $progress['state'], $progress['sent'], $progress['accepted'], $progress['unchanged'], $progress['refused'] ) );
+		WP_CLI::success( SAMOMIND_Sync::summary_line( $progress ) );
 	}
 
 	/**
@@ -205,7 +205,7 @@ class SAMOMIND_CLI {
 		do {
 			$outcome  = $sync->run();
 			$progress = $sync->get_progress();
-			WP_CLI::log( sprintf( 'Full sync %s, %d of about %d sent; reconcile %s; %d waiting.', $progress['state'], $progress['sent'], $progress['total'], $progress['reconcile']['state'], $progress['pending'] ) );
+			WP_CLI::log( sprintf( 'Full sync %s, %d of %d items checked; reconcile %s; %d waiting.', $progress['state'], $progress['checked'], max( $progress['total'], $progress['checked'] ), $progress['reconcile']['state'], $progress['pending'] ) );
 
 			if ( 'blocked' === $outcome ) {
 				$block = SAMOMIND()->connection->get_block();

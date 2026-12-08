@@ -100,6 +100,7 @@ class SAMOMIND_Run {
 		// Background work (docs/ARCHITECTURE.md A1).
 		add_action( SAMOMIND_Scheduler::WORKER_HOOK, array( $sync, 'run' ) );
 		add_action( SAMOMIND_Scheduler::HOURLY_HOOK, array( $sync, 'on_hourly' ) );
+		add_action( 'init', array( $sync, 'maybe_repair' ), 19 );
 		add_action( 'init', array( $sync, 'maybe_resend_products' ), 20 );
 		add_action( 'init', array( $sync, 'maybe_resend_catalog' ), 21 );
 		add_action( 'init', array( $sync, 'maybe_resend_details' ), 22 );

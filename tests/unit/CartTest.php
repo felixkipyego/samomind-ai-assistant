@@ -20,6 +20,16 @@ class SAMOMIND_Test_Cart extends SAMOMIND_Cart {
 	}
 }
 
+/**
+ * Cart that shows the Store API check as it is.
+ */
+class SAMOMIND_Open_Cart extends SAMOMIND_Cart {
+
+	public function store_api_is_available() {
+		return parent::store_api_is_available();
+	}
+}
+
 class CartTest extends SAMOMIND_TestCase {
 
 	/**
@@ -231,5 +241,22 @@ class CartTest extends SAMOMIND_TestCase {
 			$this->cart()->scripted = $this->good( $case[0] );
 			$this->assertSame( 'Add to cart in the chat: not available. ' . $case[1], $this->cart()->status_line(), $reason );
 		}
+	}
+	/**
+	 * A WooCommerce that has the route but not wc_rest_should_load_namespace() (older ones load every
+	 * namespace) counts as loading it. Separate process: the function must not exist.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_a_woocommerce_without_the_namespace_function_counts_as_loading_the_store_api() {
+		eval( 'namespace Automattic\\WooCommerce\\StoreApi\\Routes\\V1; class CartAddItem {}' );
+		$this->assertFalse( function_exists( 'wc_rest_should_load_namespace' ) );
+
+		$this->assertTrue( ( new SAMOMIND_Open_Cart() )->store_api_is_available() );
+	}
+
+	public function test_a_woocommerce_without_the_add_item_route_has_no_store_api_for_it() {
+		$this->assertFalse( ( new SAMOMIND_Open_Cart() )->store_api_is_available() );
 	}
 }

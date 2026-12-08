@@ -284,6 +284,32 @@ class SAMOMIND_Content {
 	}
 
 	/**
+	 * Why a post that a full sync looked at has no document.
+	 *
+	 * @since   0.5.0
+	 * @param   int $post_id  Post id.
+	 * @return  string  gone, excluded, hidden, out_of_stock or other.
+	 */
+	public function not_sendable_reason( $post_id ) {
+		$post = get_post( $post_id );
+		if ( ! $post instanceof WP_Post || 'publish' !== $post->post_status || '' !== (string) $post->post_password || ! $this->is_tracked_type( $post->post_type ) ) {
+			return 'gone';
+		}
+		if ( in_array( (int) $post->ID, $this->get_excluded_ids(), true ) ) {
+			return 'excluded';
+		}
+		if ( 'product' === $post->post_type ) {
+			if ( 'hidden' === $this->product_visibilities( array( $post->ID ) )[ (int) $post->ID ] ) {
+				return 'hidden';
+			}
+			if ( in_array( (int) $post->ID, $this->out_of_stock_hidden_ids( array( $post->ID ) ), true ) ) {
+				return 'out_of_stock';
+			}
+		}
+		return 'other';
+	}
+
+	/**
 	 * Build the document of an eligible post in the current context.
 	 *
 	 * @since   0.4.2
