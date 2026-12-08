@@ -539,8 +539,12 @@ def check_details_static(plugin: pathlib.Path):
         if const(name) != expected:
             problems.append(f"{name} is {const(name)}, SamoMind's limit is {expected}")
     word = re.search(r"const ACCEPTS = '([a-z0-9_]+)';", details)
-    if not word or (word.group(1),) != tuple(ingest.ACCEPTS):
-        problems.append(f"the handshake word is {word and word.group(1)!r}, SamoMind sends {ingest.ACCEPTS}")
+    # SamoMind's accepts list holds one word per feature (details_v1, cart_v1): each word the plugin reads must be in it.
+    cart = (plugin / "core/includes/classes/class-samomind-cart.php").read_text()
+    cart_word = re.search(r"const ACCEPTS = '([a-z0-9_]+)';", cart)
+    for name, found in (("details", word), ("cart", cart_word)):
+        if not found or found.group(1) not in tuple(ingest.ACCEPTS):
+            problems.append(f"the {name} handshake word is {found and found.group(1)!r}, SamoMind sends {ingest.ACCEPTS}")
     uses = re.search(r"USE_RANK\s*=\s*array\(([^)]*)\)", rules)
     if not uses or sorted(re.findall(r"'(\w+)'\s*=>", uses.group(1))) != sorted(ingest_details.USES):
         problems.append("the plugin's uses are not SamoMind's filter, text, code")
