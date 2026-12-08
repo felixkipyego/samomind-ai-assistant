@@ -1308,10 +1308,10 @@ class SAMOMIND_Details_Admin {
 			$sending = __( 'Waiting for Samomind to accept details. Your choices are saved.', 'samomind-ai-assistant' );
 		} elseif ( 'none' !== $state['resend'] ) {
 			$sending = 'running' === $sync['state'] ? sprintf(
-				/* translators: 1: items sent, 2: items in total */
+				/* translators: 1: items checked, 2: items in total */
 				__( 'Sending your items again: %1$s of %2$s.', 'samomind-ai-assistant' ),
-				number_format_i18n( (int) $sync['sent'] ),
-				number_format_i18n( (int) $sync['total'] )
+				number_format_i18n( (int) $sync['checked'] ),
+				number_format_i18n( max( (int) $sync['total'], (int) $sync['checked'] ) )
 			) : __( 'Waiting to send your items again.', 'samomind-ai-assistant' );
 		} else {
 			$sending = __( 'Done. Your items are up to date.', 'samomind-ai-assistant' );
