@@ -11,7 +11,7 @@
  * Plugin Name:       Samomind – AI Chatbot That Answers From Your Content
  * Plugin URI:        https://samomind.com/help/wordpress-plugin/
  * Description:       Keeps your Samomind AI chatbot's knowledge base in sync with this site's public pages, posts and products, adds the Samomind chat widget with product cards, and lets shoppers check their WooCommerce orders.
- * Version:           0.5.0
+ * Version:           0.6.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            SoftwaresKe Ltd
@@ -34,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'SAMOMIND_NAME', 'Samomind – AI Chatbot That Answers From Your Content' );
 
 // Plugin version.
-define( 'SAMOMIND_VERSION', '0.5.0' );
+define( 'SAMOMIND_VERSION', '0.6.0' );
 
 // Plugin Root File.
 define( 'SAMOMIND_PLUGIN_FILE', __FILE__ );
