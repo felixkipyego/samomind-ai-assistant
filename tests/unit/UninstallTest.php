@@ -69,6 +69,11 @@ class UninstallTest extends SAMOMIND_TestCase {
 				$cleared[] = $hook;
 			}
 		);
+		Functions\when( 'wp_unschedule_hook' )->alias(
+			function ( $hook ) use ( &$cleared ) {
+				$cleared[] = $hook;
+			}
+		);
 		Functions\when( 'wp_remote_post' )->alias(
 			function ( $url, $args ) use ( &$requests ) {
 				$requests[] = array(
@@ -132,12 +137,14 @@ class UninstallTest extends SAMOMIND_TestCase {
 				'samomind_details_state',
 				'samomind_details_discovery',
 				'samomind_details_problems',
+				'samomind_sales_state',
 				'samomind_orders_db_version',
 			),
 			$this->deleted
 		);
 		$this->assertContains( 'SAMOMIND/worker', $this->cleared );
 		$this->assertContains( 'SAMOMIND/hourly', $this->cleared );
+		$this->assertContains( 'SAMOMIND/sales_job', $this->cleared, 'Pending sales reports go too.' );
 		$this->assertStringContainsString( 'samomind\\_notice\\_', $GLOBALS['wpdb']->queries[0] );
 		$this->assertSame( array(), $this->requests );
 		$this->assertSame( array( array( 'user', 0, 'samomind_dismissed_notices', '', true ) ), $this->user_meta_deleted, 'Every user\'s dismissed notices go.' );

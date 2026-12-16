@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0 (not released: wait for Samomind Bookings PR 5)
+## 0.6.0 (not released: needs the Samomind side of sales live)
 
 - New: the `[samomind_booking]` shortcode (docs/BOOKING_SHORTCODE.md). It prints one
   element, `<div data-samomind-booking ...>`, and asks `SAMOMIND_Embed::ensure_loader()`
@@ -8,6 +8,11 @@
   chat. With the chat switched off the tag also carries `data-chat="off"`. Without a
   valid site key a visitor sees nothing and an editor sees a line that links to the
   settings.
+- New: sales after a chat (docs/SALES_AFTER_CHAT.md). The plugin reads the widget's
+  `samomind_sale_ref` cookie at checkout, saves it on the order, and reports a paid order's
+  total, currency and item count, with an anonymous order number, from the scheduler. A full
+  refund is reported so the sale is removed. A Status line shows the last report or error.
+  Nothing is sent without the cookie, and never the customer, an address or the products.
 - Changed: the version is 0.6.0 and the readme's Stable tag stays 0.5.0 until release day.
   `tests/unit/PluginHeaderTest.php` now checks that the Stable tag is not newer than the code.
 

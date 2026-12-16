@@ -134,6 +134,15 @@ if ( ! class_exists( 'SamoMind_AI_Assistant' ) ) :
 		public $cart;
 
 		/**
+		 * SAMOMIND sales after a chat (0.6.0).
+		 *
+		 * @access  public
+		 * @since   0.6.0
+		 * @var     object|SAMOMIND_Sales
+		 */
+		public $sales;
+
+		/**
 		 * SAMOMIND sync object.
 		 *
 		 * @access  public
@@ -193,6 +202,7 @@ if ( ! class_exists( 'SamoMind_AI_Assistant' ) ) :
 				self::$instance->catalog        = new SAMOMIND_Catalog();
 				self::$instance->details        = new SAMOMIND_Details();
 				self::$instance->cart           = new SAMOMIND_Cart();
+				self::$instance->sales          = new SAMOMIND_Sales();
 				self::$instance->plugin_connect = new SAMOMIND_Plugin_Connect();
 
 				// Fire the plugin logic.
@@ -243,6 +253,7 @@ if ( ! class_exists( 'SamoMind_AI_Assistant' ) ) :
 				require_once SAMOMIND_PLUGIN_DIR . 'core/includes/classes/class-samomind-details' . $samomind_details_part . '.php';
 			}
 			require_once SAMOMIND_PLUGIN_DIR . 'core/includes/classes/class-samomind-cart.php';
+			require_once SAMOMIND_PLUGIN_DIR . 'core/includes/classes/class-samomind-sales.php';
 			require_once SAMOMIND_PLUGIN_DIR . 'core/includes/classes/class-samomind-admin.php';
 			require_once SAMOMIND_PLUGIN_DIR . 'core/includes/classes/class-samomind-cli.php';
 			require_once SAMOMIND_PLUGIN_DIR . 'core/includes/classes/class-samomind-run.php';

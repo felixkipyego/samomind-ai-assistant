@@ -12,36 +12,28 @@ An AI assistant for your website and your WooCommerce shop. It answers from your
 
 == Description ==
 
-Samomind is an AI assistant for your website. It answers visitors from your own pages, posts and products, day and night. On a WooCommerce shop it also helps visitors find a product and buy it.
+Samomind is an AI assistant for your website. It answers visitors from your own pages, posts and products. On a WooCommerce shop it also helps visitors find a product and buy it.
 
 The plugin is free. It connects your site to Samomind, a hosted service that needs an account. Start with a 7-day free trial, no card needed. Plans and prices: https://samomind.com/pricing/.
 
 = What Samomind does =
 
 * **Answers from your content.** Answers link to the page they came from. If your content has no answer, it says so and offers a way to reach you.
-* **Stays up to date.** Changes are sent in the background, and a full sync always checks every item.
 * **You choose what it knows.** Samomind > Details sets the lists, fields and tabs it may use.
-* **Custom answers.** Answer a question your content misses, once. Your dashboard lists unanswered questions.
 * **Hand over to a person.** Visitors can ask for a person. Their details reach you by email.
 * **Request forms.** The assistant collects a name, a phone number or email address and your own answers, and tells your team.
 * **Photos and voice notes.** Visitors can send a photo or a voice note, and the assistant answers it. On plans that include them.
-* **Your look.** Your colours, welcome message, suggested questions and greeting bubble.
 
 = Built for WooCommerce shops =
 
 * **Product search.** "Hoodies under $50" gives a list with filter chips, sort and Show more.
-* **Product cards.** Photo, price, sale price, stock and View product, and the details of one product.
-* **On a product page.** "How much is this one?" and "Is this one in stock?" are answered for that product.
-* **Add to cart.** The product goes into the visitor's own cart through your shop's cart, with Checkout and View cart.
-* **Order status.** For WooCommerce 8.2 or newer, off until you switch it on. Customers check their own orders after a 6-digit code from your shop, or when signed in. See External services, section 3.
+* **Product cards.** Photo, price, sale price, stock and View product.
+* **Add to cart.** The product goes into the visitor's own cart, with Checkout and View cart.
+* **Order status.** For WooCommerce 8.2 or newer, off until you switch it on. Customers check their own orders with a code or when signed in. See External services, section 3.
 
 = Set up in minutes =
 
-Paste a connection code from your Samomind dashboard under Samomind > Settings and click Connect. The first sync starts by itself. Tick "Show the Samomind chat widget on this site". Nothing goes into your theme.
-
-= What you need =
-
-A Samomind account. WooCommerce is optional. The plugin has no paid version.
+Paste a connection code from your Samomind dashboard under Samomind > Settings and click Connect. Tick "Show the Samomind chat widget on this site".
 
 = Your data =
 
@@ -57,7 +49,7 @@ Privacy policy: https://samomind.com/privacy-policy/
 
 **1. The Samomind API, from the server**
 
-Nothing is sent when the plugin is installed or activated. Requests start only after an administrator saves an ingest key and clicks Connect (or runs `wp samomind connect`), or pastes a connection code and clicks Connect. Every request below except the connection code is a signed POST to `/api/v1/ingest/...` with the API version, the key id, a timestamp, a request id and an HMAC signature in headers; the secret is never sent. WordPress adds its standard User-Agent (the WordPress version and this site's address), and Samomind sees the server's IP address.
+Nothing is sent when the plugin is installed or activated. Requests start only after an administrator saves an ingest key and clicks Connect (or runs `wp samomind connect`), or pastes a connection code and clicks Connect. Every request below except the connection code is a signed POST to `/api/v1/ingest/...` (sales reports go to `/api/v1/plugin/...`) with the API version, the key id, a timestamp, a request id and an HMAC signature in headers; the secret is never sent. WordPress adds its standard User-Agent (the WordPress version and this site's address), and Samomind sees the server's IP address.
 
 * Connect with a code (`/api/v1/plugin/connect`): an unsigned HTTPS POST with the connection code the owner pasted, the site's home and site address, the plugin version and the WordPress version. Returns the public site key, an ingest key id, a new ingest secret and the API address, which the plugin saves in its settings (the secret is stored like a password and never shown again). The code is never saved or logged, and is sent only to an https address (plain http only for localhost).
 * Connect, Reconnect (`/connect`): the site address, the word "wordpress", the plugin version and the WordPress version. Returns an id for this connection, the service's limits and the check-in interval.
@@ -68,10 +60,11 @@ Nothing is sent when the plugin is installed or activated. Requests start only a
 * Product details (`/documents`, `/sync`, `/connect` and `/checkin`): only after the Samomind service says it accepts them, product items also carry the price and sale price as a visitor sees them, currency, whether prices show with or without tax, brand, barcode (GTIN), category and tag names, the main image address, variants with prices and options, minimum, maximum (only where a rule sets one) and step quantities, and the quantity price breaks of "Tiered Pricing Table for WooCommerce" and "WPC Price by Quantity" when active. The shop's search address is sent too. Never sent: stock counts, wholesale or role prices, customer data.
 * Details (`/documents`): only after the Samomind service says it accepts them, each item can also carry its lists (categories, tags and your own lists), the custom fields you allow under Samomind > Details, and the text of the tabs a visitor sees. Products also carry weight, dimensions, every category with its parents, and the name and value rows of two-column specification tables. Never sent: cost of goods, wholesale, role or customer-group prices, supplier details, stock counts, total sales, purchase notes, download files, user ids, anything that looks like an email address or a phone number, anything named password, secret, token or key, and the Reviews tab.
 * Add to cart (`/connect` and `/checkin`): only after the Samomind service accepts it, the addresses of your cart and checkout pages, so Add to cart in the chat puts the product in the customer's own cart on your site.
+* Sales after a chat (`/api/v1/plugin/sales` and `/api/v1/plugin/sales/refund`): the widget sets a first-party cookie (`samomind_sale_ref`, 3 days) after the assistant answers. When an order paid within that time has the cookie, the plugin sends Samomind the order's total, currency and item count, with an anonymous order number. It never sends the customer or the products. A full refund is reported so the sale is removed.
 * The page of a single item: that item's id is added to the chat widget's script tag so the assistant knows what the customer is looking at (only when the widget is on).
 * Disconnect (`/disconnect`): the connection id and the reason, "admin" or "uninstall". When: an administrator clicks Disconnect, or the plugin is deleted while connected. Deactivating sends nothing.
 
-Never sent: drafts, scheduled, private or password-protected content, users, comments, form entries, orders, carts, customers, media files, the WordPress admin's data, or the list of other plugins.
+Never sent: drafts, scheduled, private or password-protected content, users, comments, form entries, orders (except the sales report above), carts, customers, media files, the WordPress admin's data, or the list of other plugins.
 
 **1b. Your shop, called by Samomind**
 
@@ -81,14 +74,14 @@ Once the Samomind service switches on the live price check, it calls your shop a
 
 Only if an administrator ticks "Show the Samomind chat widget on this site" and saves a site key, or a page holds a `[samomind_booking]` shortcode and a site key is saved. The plugin then adds one script tag to the pages visitors see (never the admin, login page, feeds or REST responses). With the widget off, only the pages that hold the shortcode load anything from Samomind, and the chat button is hidden there.
 
-* On every page view: the visitor's browser requests `widget.js` and `widget.css` from `https://widget.samomind.com`, and asks `https://api.samomind.com/api/v1/widget-appearance` for this site's colours and label, passing the site key. Samomind therefore sees the visitor's IP address, browser user agent and the page address. The same holds for the chat requests below.
+* On every page view: the visitor's browser requests `widget.js` and `widget.css` from `https://widget.samomind.com`, and asks `https://api.samomind.com/api/v1/widget-appearance` for this site's colours and label, passing the site key. Samomind sees the visitor's IP address, browser user agent and the page address, as it does for the chat requests below.
 * When a visitor opens the chat: the browser loads `chat.js` from `https://widget.samomind.com`, the service's own code.
 * When a visitor chats: the browser sends the site key and a random visitor id to `/api/v1/session`, then each message the visitor types, with the conversation id, to `/api/v1/chat`. If the visitor opens their history or asks for a human, it also requests earlier conversations, or sends the name, email address or phone number typed into that form. The visitor id and conversation id stay in the visitor's browser (local storage); no cookie is set.
 * With each chat message, the browser also sends the page the visitor is on: its address without the query and fragment, its title, the page item id the plugin prints on a single item's page (see section 1), and up to three product pages visited earlier in the same browser session (kept in the browser's session storage until the tab closes). Samomind ignores addresses that are not your own site and drops path parts that look like an email address or a long number.
 * Photos and voice notes, only on plans that include them and only when a visitor attaches a photo or records a voice note (up to 60 seconds): the browser sends the file and an optional caption to `/api/v1/chat/media`. Samomind stores the file with the conversation, encrypted, and deletes it with the conversation. Your team can view the photos and play the voice notes in the Samomind dashboard. A photo of a sensitive document is not stored. Samomind passes the photo or the audio to its AI model provider, which reads the photo or turns the voice into text. The privacy policy above lists the kinds of providers Samomind uses.
-* Booking calendar (the `[samomind_booking]` shortcode): the calendar is Samomind's own code. When a visitor books, the browser sends the chosen time and the details typed into the form to the Samomind API.
+* Booking calendar (the `[samomind_booking]` shortcode): the browser loads `booking.<hash>.js` from `https://widget.samomind.com` and asks `https://api.samomind.com/api/v1/booking-calendar` for this site's services and free times, passing the site key. When the visitor picks a time and presses Next, it starts a session and holds that time, keeps a visitor identifier in the browser's local storage and sends the browser's time zone. On Confirm it sends the details typed into the form, and Samomind emails the confirmation.
 * Add to cart: the visitor's browser adds the product through your shop's own Store API, on your own site. It then tells Samomind that an add happened, with the product name, the option and the quantity (`/api/v1/conversations/{id}/goal-event`). The cart and the visitor are not sent.
-* Request form (the Leads goal): when a visitor presses Send, the browser sends the name, the phone number or email address, the answers to your questions and the ticked consent to `/api/v1/conversations/{id}/lead`. Samomind stores them with the conversation and tells your team. Nothing is sent before Send.
+* Request form (the Leads goal): on Send, the browser sends the name, the phone number or email address, the answers to your questions and the ticked consent to `/api/v1/conversations/{id}/lead`. Samomind stores them with the conversation and tells your team. Nothing is sent before Send.
 
 **3. Order status in the chat (WooCommerce 8.2 or newer)**
 
@@ -152,6 +145,10 @@ No. All syncing runs in the background in small batches, never while a visitor l
 
 The setting is on and a site key is saved; your site address (shown under the setting) is allowed in the Samomind dashboard (Channels > Website: WordPress); and you are looking at a page on the front end, not the admin or a preview. The plugin keeps WP Rocket, LiteSpeed Cache, Autoptimize, SiteGround Speed Optimizer, Jetpack Boost, Hummingbird, Perfmatters and NitroPack from combining, minifying, deferring or delaying the widget script, and FlyingPress from minifying it. If you use FlyingPress, also add `widget.samomind.com` to its Delay JavaScript and Defer JavaScript exclusions. W3 Total Cache leaves the script alone unless you list it under its minify external files. With any other optimisation plugin, exclude `widget.samomind.com` from its JavaScript combine, minify, defer and delay options.
 
+= Does Samomind see my customers' orders? =
+
+Only a sale after a chat. When a visitor chats with the assistant and pays for an order on your shop within 3 days, Samomind counts it as "Bought after chatting". The plugin sends only the order's total, currency and item count, with an anonymous order number. It never sends the customer, an address, an email address or the products. A full refund removes the sale. No chat, no cookie, nothing sent. Order status in the chat is a separate, opt-in feature.
+
 = How do I show the booking calendar? =
 
 Put the shortcode on any page or post, for example `[samomind_booking service="site-visit" person="mary-wanjiku"]`. It shows your Samomind booking calendar in that place. `service` and `person` are slugs from your Samomind dashboard, and both are optional. Use `booking="button"` for a Book button instead of the calendar, and `button_text="Book a visit"` to change the button text (up to 40 characters). The site must be connected to Samomind. The calendar works with the chat widget on or off: with the chat off, the page shows only the calendar. You can use the shortcode more than once on a page.
@@ -187,6 +184,7 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 
 = 0.6.0 =
 * New: the `[samomind_booking]` shortcode shows your Samomind booking calendar on any page or post, inline or as a Book button. It needs a connected site, and works with the chat widget on or off. External services now lists it.
+* New: sales after a chat. When a visitor chats with the assistant and pays for an order within 3 days, the plugin reports only the order's total, currency and item count, so Samomind can show "Bought after chatting". Full refunds are removed. Nothing about the customer or the products is sent. External services and the privacy guide list it.
 
 = 0.5.0 =
 * New: Add to cart in the chat. The plugin tells Samomind the addresses of your cart and checkout pages and whether the WooCommerce Store API is ready, so a customer can add a product to their own cart from the chat. Samomind > Status shows "Add to cart in the chat: ready" or what to fix.
