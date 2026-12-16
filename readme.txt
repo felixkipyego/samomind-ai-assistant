@@ -79,13 +79,14 @@ Once the Samomind service switches on the live price check, it calls your shop a
 
 **2. The Samomind chat widget, from your visitors' browsers**
 
-Only if an administrator ticks "Show the Samomind chat widget on this site" and saves a site key. The plugin then adds one script tag to the pages visitors see (never the admin, login page, feeds or REST responses). With the widget off, no page loads anything from Samomind.
+Only if an administrator ticks "Show the Samomind chat widget on this site" and saves a site key, or a page holds a `[samomind_booking]` shortcode and a site key is saved. The plugin then adds one script tag to the pages visitors see (never the admin, login page, feeds or REST responses). With the widget off, only the pages that hold the shortcode load anything from Samomind, and the chat button is hidden there.
 
 * On every page view: the visitor's browser requests `widget.js` and `widget.css` from `https://widget.samomind.com`, and asks `https://api.samomind.com/api/v1/widget-appearance` for this site's colours and label, passing the site key. Samomind therefore sees the visitor's IP address, browser user agent and the page address. The same holds for the chat requests below.
 * When a visitor opens the chat: the browser loads `chat.js` from `https://widget.samomind.com`, the service's own code.
 * When a visitor chats: the browser sends the site key and a random visitor id to `/api/v1/session`, then each message the visitor types, with the conversation id, to `/api/v1/chat`. If the visitor opens their history or asks for a human, it also requests earlier conversations, or sends the name, email address or phone number typed into that form. The visitor id and conversation id stay in the visitor's browser (local storage); no cookie is set.
 * With each chat message, the browser also sends the page the visitor is on: its address without the query and fragment, its title, the page item id the plugin prints on a single item's page (see section 1), and up to three product pages visited earlier in the same browser session (kept in the browser's session storage until the tab closes). Samomind ignores addresses that are not your own site and drops path parts that look like an email address or a long number.
 * Photos and voice notes, only on plans that include them and only when a visitor attaches a photo or records a voice note (up to 60 seconds): the browser sends the file and an optional caption to `/api/v1/chat/media`. Samomind stores the file with the conversation, encrypted, and deletes it with the conversation. Your team can view the photos and play the voice notes in the Samomind dashboard. A photo of a sensitive document is not stored. Samomind passes the photo or the audio to its AI model provider, which reads the photo or turns the voice into text. The privacy policy above lists the kinds of providers Samomind uses.
+* Booking calendar (the `[samomind_booking]` shortcode): the calendar is Samomind's own code. When a visitor books, the browser sends the chosen time and the details typed into the form to the Samomind API.
 * Add to cart: the visitor's browser adds the product through your shop's own Store API, on your own site. It then tells Samomind that an add happened, with the product name, the option and the quantity (`/api/v1/conversations/{id}/goal-event`). The cart and the visitor are not sent.
 * Request form (the Leads goal): when a visitor presses Send, the browser sends the name, the phone number or email address, the answers to your questions and the ticked consent to `/api/v1/conversations/{id}/lead`. Samomind stores them with the conversation and tells your team. Nothing is sent before Send.
 
@@ -151,6 +152,10 @@ No. All syncing runs in the background in small batches, never while a visitor l
 
 The setting is on and a site key is saved; your site address (shown under the setting) is allowed in the Samomind dashboard (Channels > Website: WordPress); and you are looking at a page on the front end, not the admin or a preview. The plugin keeps WP Rocket, LiteSpeed Cache, Autoptimize, SiteGround Speed Optimizer, Jetpack Boost, Hummingbird, Perfmatters and NitroPack from combining, minifying, deferring or delaying the widget script, and FlyingPress from minifying it. If you use FlyingPress, also add `widget.samomind.com` to its Delay JavaScript and Defer JavaScript exclusions. W3 Total Cache leaves the script alone unless you list it under its minify external files. With any other optimisation plugin, exclude `widget.samomind.com` from its JavaScript combine, minify, defer and delay options.
 
+= How do I show the booking calendar? =
+
+Put the shortcode on any page or post, for example `[samomind_booking service="site-visit" person="mary-wanjiku"]`. It shows your Samomind booking calendar in that place. `service` and `person` are slugs from your Samomind dashboard, and both are optional. Use `booking="button"` for a Book button instead of the calendar, and `button_text="Book a visit"` to change the button text (up to 40 characters). The site must be connected to Samomind. The calendar works with the chat widget on or off: with the chat off, the page shows only the calendar. You can use the shortcode more than once on a page.
+
 = Can customers see all their orders in the chat? =
 
 Yes, once you have accepted the updated order terms (version 2026-11-26) on Samomind > Settings. A customer types their email address, enters the 6-digit code your shop emails to them, and can then see the orders placed with that email address; a signed-in customer sees the orders of their account. A signed-in customer sees the orders of their account right away, without typing an order number. Nobody can see another email address's orders, and shops that have not accepted the updated terms keep the earlier one-order check.
@@ -179,6 +184,9 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 8. Order status in the chat: the opt-in, the order-data terms, the orders key and what the assistant may say.
 
 == Changelog ==
+
+= 0.6.0 =
+* New: the `[samomind_booking]` shortcode shows your Samomind booking calendar on any page or post, inline or as a Book button. It needs a connected site, and works with the chat widget on or off. External services now lists it.
 
 = 0.5.0 =
 * New: Add to cart in the chat. The plugin tells Samomind the addresses of your cart and checkout pages and whether the WooCommerce Store API is ready, so a customer can add a product to their own cart from the chat. Samomind > Status shows "Add to cart in the chat: ready" or what to fix.

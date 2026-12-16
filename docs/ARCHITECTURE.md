@@ -90,6 +90,7 @@ samomind-ai-assistant/
         class-samomind-sync.php        queue, full sync, reconcile, worker (A1)
         class-samomind-scheduler.php   Action Scheduler or WP-Cron (A1)
         class-samomind-embed.php       widget enqueue, script attributes, optimiser exclusions
+        class-samomind-booking.php     the [samomind_booking] shortcode (A15)
         class-samomind-cli.php         WP-CLI commands (A7)
         class-samomind-plugin-connect.php  connect with a code, disconnect keys on this site (A14)
         class-samomind-orders-settings.php  order status opt-in, terms, key, sharing, capabilities (A12)
@@ -434,6 +435,13 @@ out on `shutdown` after the response is flushed, with WP-Cron only as the
 fallback. Tests: `tests/unit/OrdersTest.php` and the integration suite in
 `tests/integration/` (`composer integration`, real WordPress and
 WooCommerce, HPOS off and on).
+
+**A15. Booking shortcode (0.6.0).** `SAMOMIND_Booking` registers
+`[samomind_booking]` and prints one element; `SAMOMIND_Embed::ensure_loader()`
+puts `widget.js` on the page once (same handle, URL, attributes and optimiser
+exclusions as the chat). With the chat off and a valid site key the tag gets
+`data-chat="off"`. The contract and the release rule are in
+`docs/BOOKING_SHORTCODE.md`.
 
 **A14. Connect with a code (0.4.0).** `SAMOMIND_Plugin_Connect`
 trades a one-time code (`smc_` + 32 base32) for the site key, ingest key id and

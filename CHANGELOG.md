@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0 (not released: wait for Samomind Bookings PR 5)
+
+- New: the `[samomind_booking]` shortcode (docs/BOOKING_SHORTCODE.md). It prints one
+  element, `<div data-samomind-booking ...>`, and asks `SAMOMIND_Embed::ensure_loader()`
+  for `widget.js`, once, with the site key, base URL and cache-plugin markers of the
+  chat. With the chat switched off the tag also carries `data-chat="off"`. Without a
+  valid site key a visitor sees nothing and an editor sees a line that links to the
+  settings.
+- Changed: the version is 0.6.0 and the readme's Stable tag stays 0.5.0 until release day.
+  `tests/unit/PluginHeaderTest.php` now checks that the Stable tag is not newer than the code.
+
 ## 0.5.0 (release candidate)
 
 Product and page details. Contract: docs/CATALOG_CONTRACT.md (SamoMind 2bd2e1b, "details v1",
