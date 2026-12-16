@@ -1,6 +1,6 @@
 # The [samomind_booking] shortcode (0.6.0)
 
-> **Release only after Samomind Bookings PR 5 is live.** The calendar itself and
+> **Samomind Bookings PR 5 is live (16 Dec 2026). Release 0.6.0 together with Samomind's sales side.** The calendar itself and
 > the loader that reads `data-samomind-booking` and `data-chat` ship there. The
 > readme's Stable tag stays on the last release until release day.
 

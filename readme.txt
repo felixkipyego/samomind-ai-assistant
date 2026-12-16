@@ -12,28 +12,30 @@ An AI assistant for your website and your WooCommerce shop. It answers from your
 
 == Description ==
 
-Samomind is an AI assistant for your website. It answers visitors from your own pages, posts and products. On a WooCommerce shop it also helps visitors find a product and buy it.
+Samomind answers your customers' questions from your own pages, posts and products, so your shop keeps selling when you are not there.
 
 The plugin is free. It connects your site to Samomind, a hosted service that needs an account. Start with a 7-day free trial, no card needed. Plans and prices: https://samomind.com/pricing/.
 
 = What Samomind does =
 
-* **Answers from your content.** Answers link to the page they came from. If your content has no answer, it says so and offers a way to reach you.
-* **You choose what it knows.** Samomind > Details sets the lists, fields and tabs it may use.
-* **Hand over to a person.** Visitors can ask for a person. Their details reach you by email.
-* **Request forms.** The assistant collects a name, a phone number or email address and your own answers, and tells your team.
-* **Photos and voice notes.** Visitors can send a photo or a voice note, and the assistant answers it. On plans that include them.
+* **Answers from your content.** Every answer links to the page it came from.
+* **You stay in control.** Choose which lists, fields and tabs it may use.
+* **Hand over to a person.** Customers who want a human reach you by email.
+* **Request forms.** Collect names, contacts and answers to your own questions.
+* **Photos and voice notes.** Customers send a photo or a voice note and get an answer, on plans that include them.
 
 = Built for WooCommerce shops =
 
-* **Product search.** "Hoodies under $50" gives a list with filter chips, sort and Show more.
-* **Product cards.** Photo, price, sale price, stock and View product.
-* **Add to cart.** The product goes into the visitor's own cart, with Checkout and View cart.
-* **Order status.** For WooCommerce 8.2 or newer, off until you switch it on. Customers check their own orders with a code or when signed in. See External services, section 3.
+* **Product search.** Customers find products by asking, with filters and sorting.
+* **Product cards.** Photo, price, sale price and stock, right in the chat.
+* **Add to cart.** Customers add a product to their own cart without leaving the chat.
+* **Booking calendar.** Customers book a time on any page, or right in the chat.
+* **Sales after a chat.** See which orders came after a chat.
+* **Order status.** Customers check their own orders, once you switch it on.
 
 = Set up in minutes =
 
-Paste a connection code from your Samomind dashboard under Samomind > Settings and click Connect. Tick "Show the Samomind chat widget on this site".
+Paste a connection code from your Samomind dashboard and click Connect. The chat then appears on your site.
 
 = Your data =
 
