@@ -35,7 +35,7 @@ The plugin is free. It connects your site to Samomind, a hosted service that nee
 
 = Set up in minutes =
 
-Paste a connection code from your Samomind dashboard and click Connect. The chat then appears on your site.
+Paste a connection code from your Samomind dashboard, click Connect and switch the chat on.
 
 = Your data =
 
