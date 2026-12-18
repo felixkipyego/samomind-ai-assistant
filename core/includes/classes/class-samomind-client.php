@@ -33,6 +33,13 @@ class SAMOMIND_Client {
 	const PATH_PREFIX = '/api/v1/ingest';
 
 	/**
+	 * Path of the plugin endpoints (sales), below the base URL.
+	 *
+	 * @var string
+	 */
+	const PLUGIN_PATH_PREFIX = '/api/v1/plugin';
+
+	/**
 	 * Request timeout in seconds.
 	 *
 	 * @var int
@@ -79,6 +86,13 @@ class SAMOMIND_Client {
 	private $secret;
 
 	/**
+	 * Path prefix of the requests this client sends.
+	 *
+	 * @var string
+	 */
+	private $path_prefix = self::PATH_PREFIX;
+
+	/**
 	 * Called after every HTTP attempt with ( endpoint, status, code ).
 	 *
 	 * @var callable|null
@@ -99,6 +113,18 @@ class SAMOMIND_Client {
 		$this->key_id   = (string) $key_id;
 		$this->secret   = (string) $secret;
 		$this->logger   = $logger;
+	}
+
+	/**
+	 * The same client, signing and sending to the plugin endpoints.
+	 *
+	 * @since   0.6.0
+	 * @return  SAMOMIND_Client
+	 */
+	public function for_plugin_api() {
+		$copy              = clone $this;
+		$copy->path_prefix = self::PLUGIN_PATH_PREFIX;
+		return $copy;
 	}
 
 	/**
@@ -249,7 +275,7 @@ class SAMOMIND_Client {
 	 */
 	public function request_path( $endpoint ) {
 		$base_path = (string) wp_parse_url( $this->base_url, PHP_URL_PATH );
-		return rtrim( $base_path, '/' ) . self::PATH_PREFIX . $endpoint;
+		return rtrim( $base_path, '/' ) . $this->path_prefix . $endpoint;
 	}
 
 	/**
@@ -314,7 +340,7 @@ class SAMOMIND_Client {
 		$signature = self::sign( $this->secret, self::canonical_string( $timestamp, $this->key_id, $idempotency_key, 'POST', $path, $body ) );
 
 		$response = wp_remote_post(
-			$this->base_url . self::PATH_PREFIX . $endpoint,
+			$this->base_url . $this->path_prefix . $endpoint,
 			array(
 				'timeout'     => self::TIMEOUT,
 				'redirection' => 0,

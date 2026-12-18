@@ -90,6 +90,8 @@ samomind-ai-assistant/
         class-samomind-sync.php        queue, full sync, reconcile, worker (A1)
         class-samomind-scheduler.php   Action Scheduler or WP-Cron (A1)
         class-samomind-embed.php       widget enqueue, script attributes, optimiser exclusions
+        class-samomind-booking.php     the [samomind_booking] shortcode (A15)
+        class-samomind-sales.php       sales after a chat: ref on the order, paid and refund reports (A16)
         class-samomind-cli.php         WP-CLI commands (A7)
         class-samomind-plugin-connect.php  connect with a code, disconnect keys on this site (A14)
         class-samomind-orders-settings.php  order status opt-in, terms, key, sharing, capabilities (A12)
@@ -434,6 +436,22 @@ out on `shutdown` after the response is flushed, with WP-Cron only as the
 fallback. Tests: `tests/unit/OrdersTest.php` and the integration suite in
 `tests/integration/` (`composer integration`, real WordPress and
 WooCommerce, HPOS off and on).
+
+**A15. Booking shortcode (0.6.0).** `SAMOMIND_Booking` registers
+`[samomind_booking]` and prints one element; `SAMOMIND_Embed::ensure_loader()`
+puts `widget.js` on the page once (same handle, URL, attributes and optimiser
+exclusions as the chat). With the chat off and a valid site key the tag gets
+`data-chat="off"`. The contract and the release rule are in
+`docs/BOOKING_SHORTCODE.md`.
+
+**A16. Sales after a chat (0.6.0).** `SAMOMIND_Sales` reads the
+`samomind_sale_ref` cookie the widget sets and saves a value matching
+`^sr1\.[A-Za-z0-9_-]{22}$` as order meta `_samomind_sale_ref`, only on orders
+made by classic or block checkout. The report is never sent inside checkout:
+the first time an order with a ref is paid it is queued (meta
+`_samomind_sale_reported`) and `SAMOMIND/sales_job` sends it through
+`SAMOMIND_Client::for_plugin_api()`. Details, hooks and payload:
+`docs/SALES_AFTER_CHAT.md`.
 
 **A14. Connect with a code (0.4.0).** `SAMOMIND_Plugin_Connect`
 trades a one-time code (`smc_` + 32 base32) for the site key, ingest key id and

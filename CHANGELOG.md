@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.0 (ready: upload after Bookings is Live)
+
+- New: the `[samomind_booking]` shortcode (docs/BOOKING_SHORTCODE.md). It prints one
+  element, `<div data-samomind-booking ...>`, and asks `SAMOMIND_Embed::ensure_loader()`
+  for `widget.js`, once, with the site key, base URL and cache-plugin markers of the
+  chat. With the chat switched off the tag also carries `data-chat="off"`. Without a
+  valid site key a visitor sees nothing and an editor sees a line that links to the
+  settings.
+- New: sales after a chat (docs/SALES_AFTER_CHAT.md). The plugin reads the widget's
+  `samomind_sale_ref` cookie at checkout, saves it on the order, and reports a paid order's
+  total, currency and item count, with an anonymous order number, from the scheduler. A full
+  refund is reported so the sale is removed. A Status line shows the last report or error.
+  Nothing is sent without the cookie, and never the customer, an address or the products.
+- Fixed: the sale total keeps the shop's own decimals but never more than 4, rounded half up
+  with WooCommerce's own rounding, as the sales contract allows.
+- Changed: the version is 0.6.0 and the readme's Stable tag stays 0.5.0 until release day.
+  `tests/unit/PluginHeaderTest.php` now checks that the Stable tag is not newer than the code.
+
 ## 0.5.0 (release candidate)
 
 Product and page details. Contract: docs/CATALOG_CONTRACT.md (SamoMind 2bd2e1b, "details v1",

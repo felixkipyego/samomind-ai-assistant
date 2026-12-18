@@ -55,6 +55,10 @@ class SAMOMIND_Run {
 
 		// Widget snippet in the front-end footer.
 		new SAMOMIND_Embed();
+		new SAMOMIND_Booking();
+
+		// Sales after a chat (docs/SALES_AFTER_CHAT.md): reads the widget's cookie, nothing else.
+		SAMOMIND()->sales->register_hooks();
 
 		// Order status: REST endpoints for Samomind and the shopper's browser (docs/ORDERS_CONTRACT.md).
 		( new SAMOMIND_Orders_Rest( SAMOMIND()->orders ) )->register_hooks();

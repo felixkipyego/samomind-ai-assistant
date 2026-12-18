@@ -93,6 +93,27 @@ class SAMOMIND_Orders_Store {
 	}
 
 	/**
+	 * The time the shop-wide hourly cap uses. A filter, so a test can hold the
+	 * clock still and cross the top of the hour on purpose.
+	 *
+	 * @since   0.6.0
+	 * @return  int
+	 */
+	private static function now() {
+		return (int) apply_filters( 'SAMOMIND/orders/now', time() );
+	}
+
+	/**
+	 * The state key of the shop-wide cap: one count for each calendar hour (UTC).
+	 *
+	 * @since   0.6.0
+	 * @return  string
+	 */
+	private static function hour_key() {
+		return SAMOMIND_Orders_State::key( array( gmdate( 'Y-m-d-H', self::now() ) ) );
+	}
+
+	/**
 	 * Whether the shop has already sent its cap of code emails this hour.
 	 * It only looks; it counts nothing.
 	 *
@@ -101,7 +122,7 @@ class SAMOMIND_Orders_Store {
 	 * @return  bool
 	 */
 	public function shop_cap_reached( $cap ) {
-		return SAMOMIND_Orders_State::count( 'hour', SAMOMIND_Orders_State::key( array( gmdate( 'Y-m-d-H' ) ) ) ) >= (int) $cap;
+		return SAMOMIND_Orders_State::count( 'hour', self::hour_key() ) >= (int) $cap;
 	}
 
 	/**
@@ -115,7 +136,7 @@ class SAMOMIND_Orders_Store {
 	 * @return  bool
 	 */
 	public function allow_shop_email( $cap ) {
-		return SAMOMIND_Orders_State::bump( 'hour', SAMOMIND_Orders_State::key( array( gmdate( 'Y-m-d-H' ) ) ), (int) $cap, time() + HOUR_IN_SECONDS );
+		return SAMOMIND_Orders_State::bump( 'hour', self::hour_key(), (int) $cap, self::now() + HOUR_IN_SECONDS );
 	}
 
 	/**

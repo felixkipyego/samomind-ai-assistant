@@ -101,6 +101,23 @@ class SAMOMIND_Scheduler {
 	}
 
 	/**
+	 * Run one job (a sales report) at a time, with its own arguments.
+	 *
+	 * @since   0.6.0
+	 * @param   string $hook  Hook name.
+	 * @param   int    $when  Unix time.
+	 * @param   array  $args  Arguments for the hook.
+	 * @return  void
+	 */
+	public function schedule_job( $hook, $when, array $args ) {
+		if ( $this->uses_action_scheduler() ) {
+			as_schedule_single_action( (int) $when, $hook, $args, self::GROUP );
+		} else {
+			wp_schedule_single_event( (int) $when, $hook, $args );
+		}
+	}
+
+	/**
 	 * Make sure the hourly tick is scheduled.
 	 *
 	 * @since   0.1.0
@@ -121,5 +138,9 @@ class SAMOMIND_Scheduler {
 	public function clear_all() {
 		$this->unschedule_worker();
 		wp_clear_scheduled_hook( self::HOURLY_HOOK );
+		wp_unschedule_hook( SAMOMIND_Sales::JOB_HOOK );
+		if ( $this->uses_action_scheduler() ) {
+			as_unschedule_all_actions( SAMOMIND_Sales::JOB_HOOK, array(), self::GROUP );
+		}
 	}
 }

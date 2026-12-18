@@ -43,6 +43,15 @@ class SAMOMIND_Embed {
 	const SITE_KEY_PATTERN = '/^pk_live_[A-Za-z0-9_-]{20,128}\z/';
 
 	/**
+	 * Set when a [samomind_booking] shortcode asked for the loader on a page
+	 * where the chat is switched off. The script tag then carries
+	 * data-chat="off", which hides the chat button (Samomind's loader reads it).
+	 *
+	 * @var bool
+	 */
+	private static $chat_off = false;
+
+	/**
 	 * Our SAMOMIND_Embed constructor to run the plugin logic.
 	 *
 	 * @since 0.1.0
@@ -93,6 +102,16 @@ class SAMOMIND_Embed {
 	 * @return  bool
 	 */
 	public function is_visitor_page() {
+		return self::visitor_request();
+	}
+
+	/**
+	 * Same test as is_visitor_page(), for code that has no instance.
+	 *
+	 * @since   0.6.0
+	 * @return  bool
+	 */
+	private static function visitor_request() {
 		if ( is_admin() || is_feed() || is_embed() || is_preview() || is_customize_preview() ) {
 			return false;
 		}
@@ -116,6 +135,37 @@ class SAMOMIND_Embed {
 		if ( ! SAMOMIND()->helpers->widget_is_active() || ! $this->is_visitor_page() ) {
 			return;
 		}
+		self::enqueue_loader();
+	}
+
+	/**
+	 * Make sure widget.js is on this page, once, for a [samomind_booking]
+	 * shortcode. It is the same handle, URL and attributes as the chat, so
+	 * WordPress prints one tag however many shortcodes ask. With the chat
+	 * switched off the tag gets data-chat="off". Nothing happens without a
+	 * valid site key, or on a page a visitor does not see.
+	 *
+	 * @since   0.6.0
+	 * @return  bool  Whether the loader is on this page.
+	 */
+	public static function ensure_loader() {
+		if ( '' === SAMOMIND()->helpers->get_site_key() || ! self::visitor_request() ) {
+			return false;
+		}
+		if ( ! SAMOMIND()->helpers->is_widget_enabled() ) {
+			self::$chat_off = true;
+		}
+		self::enqueue_loader();
+		return true;
+	}
+
+	/**
+	 * Enqueue the loader in the footer with the defer strategy.
+	 *
+	 * @since   0.6.0
+	 * @return  void
+	 */
+	private static function enqueue_loader() {
 		// No version: the loader has its own URL and cache rules, and "?ver=" would show the WordPress version.
 		wp_enqueue_script(
 			self::HANDLE,
@@ -142,8 +192,12 @@ class SAMOMIND_Embed {
 			return $attributes;
 		}
 		$helpers = SAMOMIND()->helpers;
-		if ( ! $helpers->widget_is_active() ) {
+		$chat_on = $helpers->widget_is_active();
+		if ( ! $chat_on && ! ( self::$chat_off && '' !== $helpers->get_site_key() ) ) {
 			return $attributes;
+		}
+		if ( ! $chat_on ) {
+			$attributes['data-chat'] = 'off';
 		}
 		$attributes['data-site-key'] = $helpers->get_site_key();
 		$attributes['data-base-url'] = $helpers->get_api_base_url();

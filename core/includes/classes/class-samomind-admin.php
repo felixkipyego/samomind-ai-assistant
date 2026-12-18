@@ -1029,6 +1029,12 @@ class SAMOMIND_Admin {
 							<td><?php echo esc_html( $cart_line ); ?></td>
 						</tr>
 					<?php endif; ?>
+					<?php if ( $connected ) : ?>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Sales after a chat', 'samomind-ai-assistant' ); ?></th>
+							<td><?php echo esc_html( SAMOMIND()->sales->status_line() ); ?></td>
+						</tr>
+					<?php endif; ?>
 					<?php if ( $connection->is_blocked() ) : ?>
 						<?php $block = $connection->get_block(); ?>
 						<tr>
