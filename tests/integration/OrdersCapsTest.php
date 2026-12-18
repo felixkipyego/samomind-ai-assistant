@@ -8,6 +8,13 @@
 
 class OrdersCapsTest extends SAMOMIND_Integration_TestCase {
 
+	/**
+	 * The held time of the shop-wide cap.
+	 *
+	 * @var int
+	 */
+	private $clock = 0;
+
 	private function start_body( $order_number, $email, $session ) {
 		return array(
 			'request_id'   => wp_generate_uuid4(),
@@ -64,7 +71,57 @@ class OrdersCapsTest extends SAMOMIND_Integration_TestCase {
 		$this->assertCount( $before + 1, $this->mails );
 	}
 
+	/**
+	 * Hold the shop-wide cap's clock at a fixed second of the current hour. A
+	 * test that must not split across two hours picks the middle of one.
+	 *
+	 * @param int $second  Seconds after the top of the hour.
+	 */
+	private function hold_clock( $second ) {
+		$this->clock = (int) ( floor( time() / HOUR_IN_SECONDS ) * HOUR_IN_SECONDS ) + $second;
+		add_filter( 'SAMOMIND/orders/now', array( $this, 'clock_now' ) );
+	}
+
+	public function clock_now() {
+		return $this->clock;
+	}
+
+	protected function tearDown(): void {
+		remove_filter( 'SAMOMIND/orders/now', array( $this, 'clock_now' ) );
+		parent::tearDown();
+	}
+
+	private function flood( $count ) {
+		$limits = array( 'limits' => array( 'shop_emails_per_hour' => 2 ) );
+		$bodies = array();
+		for ( $i = 0; $i < $count; $i++ ) {
+			$order    = $this->make_order( array( 'billing_email' => 'flood' . $i . '-' . wp_generate_password( 6, false ) . '@example.com' ) );
+			$bodies[] = wp_json_encode( $this->call( 'start', $this->start_body( $order->get_id(), $order->get_billing_email(), 'f' . $i . wp_generate_password( 4, false ) ) + $limits )->get_data() );
+			$this->run_plugin_shutdown();
+		}
+		return $bodies;
+	}
+
+	public function test_the_shop_wide_cap_counts_each_calendar_hour_on_its_own() {
+		$accepted = '{"accepted":true}';
+		$capped   = '{"accepted":true,"mail_capped":true}';
+
+		$this->hold_clock( HOUR_IN_SECONDS - 1 );
+		$this->assertSame( array( $accepted, $accepted, $capped, $capped ), $this->flood( 4 ), 'The last second of the hour: two emails, then the cap.' );
+		$this->assertCount( 2, $this->mails );
+
+		$this->hold_clock( HOUR_IN_SECONDS );
+		$this->assertSame( array( $accepted, $accepted, $capped ), $this->flood( 3 ), 'The next hour starts a new count, and the cap holds in it too.' );
+		$this->assertCount( 4, $this->mails );
+
+		$this->hold_clock( HOUR_IN_SECONDS - 1 );
+		$this->assertSame( array( $capped ), $this->flood( 1 ), 'Back in the first hour its count is still full.' );
+		$this->assertCount( 4, $this->mails );
+	}
+
 	public function test_the_shop_wide_cap_still_stops_a_flood_across_orders() {
+		// The middle of an hour, so a slow run cannot cross into the next one.
+		$this->hold_clock( 1800 );
 		$limits = array( 'limits' => array( 'shop_emails_per_hour' => 2 ) );
 		$bodies = array();
 		for ( $i = 0; $i < 4; $i++ ) {

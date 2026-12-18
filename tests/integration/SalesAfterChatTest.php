@@ -41,13 +41,15 @@ class SalesAfterChatTest extends SAMOMIND_Integration_TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		foreach ( array( 'samomind_key_id', 'samomind_api_secret', 'samomind_api_base_url', SAMOMIND_Sales::OPTION ) as $name ) {
+		foreach ( array( 'samomind_key_id', 'samomind_api_secret', 'samomind_api_base_url', SAMOMIND_Sales::OPTION, 'woocommerce_price_num_decimals' ) as $name ) {
 			$this->saved[ $name ] = get_option( $name, null );
 		}
 		update_option( 'samomind_key_id', '3f2b6c1e-8d4a-4f0b-9a7e-2c5d1b6e9f10' );
 		update_option( 'samomind_api_secret', 'smik_EXAMPLE-ONLY-not-a-real-secret-0000000000' );
 		update_option( 'samomind_api_base_url', 'https://api.example.test' );
 		delete_option( SAMOMIND_Sales::OPTION );
+		// The shop's own decimals: a test that changes them must not leave them behind for the next one.
+		update_option( 'woocommerce_price_num_decimals', 2 );
 
 		$this->requests = array();
 		$this->answer   = 200;
@@ -247,7 +249,6 @@ class SalesAfterChatTest extends SAMOMIND_Integration_TestCase {
 	}
 
 	public function test_a_six_decimal_shop_sends_a_total_with_four_decimals() {
-		$before = get_option( 'woocommerce_price_num_decimals' );
 		update_option( 'woocommerce_price_num_decimals', 6 );
 		$_COOKIE[ SAMOMIND_Sales::COOKIE ] = self::REF;
 		$order                             = $this->pending_order( 'checkout' );
@@ -256,7 +257,6 @@ class SalesAfterChatTest extends SAMOMIND_Integration_TestCase {
 		do_action( 'woocommerce_checkout_order_processed', $order->get_id(), array(), $order );
 		$order->update_status( 'processing' );
 		$this->run_jobs();
-		update_option( 'woocommerce_price_num_decimals', $before );
 
 		$this->assertCount( 1, $this->requests );
 		$this->assertSame( '12.3457', $this->requests[0][1]['total'] );

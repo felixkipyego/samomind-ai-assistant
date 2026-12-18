@@ -58,7 +58,10 @@ class OrdersLookupTest extends SAMOMIND_Integration_TestCase {
 		$this->assertNull( $found['order']['completed'] );
 		$this->assertNull( $found['order']['tracking'] );
 
-		$json = wp_json_encode( $found );
+		// The order number is the one thing the shop is meant to show, and it may hold any digits (an id such as 1990 has "99"), so it is left out of the search for the order total.
+		$scan = $found;
+		unset( $scan['order']['order_number'] );
+		$json = wp_json_encode( $scan );
 		foreach ( array( 'buyer@example.com', 'Private', 'Person', '+254700000000', 'Secret Street', 'Leave it with the neighbour', 'Card ending', '99' ) as $secret ) {
 			$this->assertStringNotContainsString( $secret, $json, "The lookup leaks $secret." );
 		}
