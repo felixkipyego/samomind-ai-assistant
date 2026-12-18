@@ -246,6 +246,22 @@ class SalesAfterChatTest extends SAMOMIND_Integration_TestCase {
 		$this->assertSame( array( 'order' => hash_hmac( 'sha256', 'sale|' . $order->get_id(), 'smik_EXAMPLE-ONLY-not-a-real-secret-0000000000' ) ), $this->requests[0][1] );
 	}
 
+	public function test_a_six_decimal_shop_sends_a_total_with_four_decimals() {
+		$before = get_option( 'woocommerce_price_num_decimals' );
+		update_option( 'woocommerce_price_num_decimals', 6 );
+		$_COOKIE[ SAMOMIND_Sales::COOKIE ] = self::REF;
+		$order                             = $this->pending_order( 'checkout' );
+		$order->set_total( '12.345678' );
+		$order->save();
+		do_action( 'woocommerce_checkout_order_processed', $order->get_id(), array(), $order );
+		$order->update_status( 'processing' );
+		$this->run_jobs();
+		update_option( 'woocommerce_price_num_decimals', $before );
+
+		$this->assertCount( 1, $this->requests );
+		$this->assertSame( '12.3457', $this->requests[0][1]['total'] );
+	}
+
 	public function test_a_partial_refund_reports_nothing() {
 		$_COOKIE[ SAMOMIND_Sales::COOKIE ] = self::REF;
 		$order                             = $this->pending_order( 'checkout' );

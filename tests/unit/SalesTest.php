@@ -305,6 +305,39 @@ class SalesTest extends SAMOMIND_TestCase {
 		$this->assertSame( 64, strlen( $payload['order'] ) );
 	}
 
+	/**
+	 * @dataProvider total_cases
+	 */
+	public function test_total_uses_the_shops_decimals_but_never_more_than_four( $total, $decimals, $expected ) {
+		$this->assertSame( $expected, SAMOMIND_Sales::format_total( $total, $decimals ) );
+	}
+
+	public function total_cases() {
+		return array(
+			'0 decimals'              => array( '2500.5', 0, '2501' ),
+			'0 decimals whole'        => array( '1200', 0, '1200' ),
+			'2 decimals'              => array( '2500.5', 2, '2500.50' ),
+			'4 decimals'              => array( '19.12345', 4, '19.1235' ),
+			'6 decimals cut to 4'     => array( '0.123456', 6, '0.1235' ),
+			'6 decimals half up'      => array( '10.000050', 6, '10.0001' ),
+			'6 decimals exact'        => array( '7.250000', 6, '7.2500' ),
+			'more than 4 stays under' => array( '5', 8, '5.0000' ),
+			'string total'            => array( '99', 2, '99.00' ),
+		);
+	}
+
+	public function test_a_six_decimal_shop_sends_four_decimals_and_its_refund_matches_the_sale() {
+		Functions\when( 'wc_get_price_decimals' )->justReturn( 6 );
+		$order        = $this->paid_order();
+		$order->total = '12.345678';
+
+		$this->assertSame( '12.3457', $this->sales->sale_payload( $order )['total'] );
+
+		$this->sales->run_job( 'sale', 41, 1 );
+		$this->sales->run_job( 'refund', 41, 1 );
+		$this->assertSame( $this->client->calls[0][1]['order'], $this->client->calls[1][1]['order'], 'The refund names the sale it removes.' );
+	}
+
 	public function test_payload_never_holds_a_customer_field() {
 		$order = $this->paid_order();
 		$json  = json_encode( $this->sales->sale_payload( $order ) );

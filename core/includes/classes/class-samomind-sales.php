@@ -73,6 +73,13 @@ class SAMOMIND_Sales {
 	const OPTION = 'samomind_sales_state';
 
 	/**
+	 * Most decimals in a reported total (contract: up to 4).
+	 *
+	 * @var int
+	 */
+	const MAX_DECIMALS = 4;
+
+	/**
 	 * Most tries for one report.
 	 *
 	 * @var int
@@ -281,11 +288,30 @@ class SAMOMIND_Sales {
 		return array(
 			'ref'      => (string) $order->get_meta( self::META_REF ),
 			'order'    => $this->order_hash( $order->get_id() ),
-			'total'    => number_format( (float) $order->get_total(), (int) wc_get_price_decimals(), '.', '' ),
+			'total'    => self::format_total( $order->get_total(), wc_get_price_decimals() ),
 			'currency' => (string) $order->get_currency(),
 			'items'    => $items,
 			'paid_at'  => gmdate( 'Y-m-d\TH:i:s\Z', $time ),
 		);
+	}
+
+	/**
+	 * The total as a decimal string with the shop's own decimals, but never
+	 * more than MAX_DECIMALS (the contract allows 4). Above that it is rounded
+	 * half up, with WooCommerce's own rounding when it is there.
+	 *
+	 * @since   0.6.0
+	 * @param   mixed $total     The order total.
+	 * @param   mixed $decimals  The shop's price decimals.
+	 * @return  string
+	 */
+	public static function format_total( $total, $decimals ) {
+		$decimals = max( 0, min( self::MAX_DECIMALS, (int) $decimals ) );
+		$total    = (float) $total;
+		$rounded  = class_exists( 'Automattic\\WooCommerce\\Utilities\\NumberUtil' )
+			? \Automattic\WooCommerce\Utilities\NumberUtil::round( $total, $decimals )
+			: round( $total, $decimals, PHP_ROUND_HALF_UP );
+		return number_format( (float) $rounded, $decimals, '.', '' );
 	}
 
 	/**

@@ -13,6 +13,8 @@
   total, currency and item count, with an anonymous order number, from the scheduler. A full
   refund is reported so the sale is removed. A Status line shows the last report or error.
   Nothing is sent without the cookie, and never the customer, an address or the products.
+- Fixed: the sale total keeps the shop's own decimals but never more than 4, rounded half up
+  with WooCommerce's own rounding, as the sales contract allows.
 - Changed: the version is 0.6.0 and the readme's Stable tag stays 0.5.0 until release day.
   `tests/unit/PluginHeaderTest.php` now checks that the Stable tag is not newer than the code.
 
