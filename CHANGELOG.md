@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0 (not released: needs the Samomind side of sales live)
+## 0.6.0 (ready: upload after Bookings is Live)
 
 - New: the `[samomind_booking]` shortcode (docs/BOOKING_SHORTCODE.md). It prints one
   element, `<div data-samomind-booking ...>`, and asks `SAMOMIND_Embed::ensure_loader()`

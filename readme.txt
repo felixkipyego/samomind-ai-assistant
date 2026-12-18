@@ -4,7 +4,7 @@ Tags: ai chatbot, chatbot, woocommerce, order tracking, customer support
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.6.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -260,6 +260,9 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 * First release: connect, full sync, event-driven updates and deletes, daily check-in and reconcile, request log, widget embed, WP-CLI commands.
 
 == Upgrade Notice ==
+
+= 0.6.0 =
+Adds a booking calendar you can put on any page and reports orders that came after a chat. Nothing changes until you use them.
 
 = 0.5.0 =
 Adds the Details screen and a sync that always sends every item and repairs itself. If your site uses a page cache, clear it after you update. Update the Samomind service first if you run your own.

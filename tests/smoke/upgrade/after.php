@@ -10,7 +10,7 @@ require_once ABSPATH . 'wp-admin/includes/template.php';
 
 global $wpdb;
 
-smoke_check( 'new files are running (' . SAMOMIND_VERSION . ')', '0.5.0' === SAMOMIND_VERSION );
+smoke_check( 'new files are running (' . SAMOMIND_VERSION . ')', '0.6.0' === SAMOMIND_VERSION );
 
 // Keys and settings stay.
 smoke_check( 'key id stays', SMOKE_KEY_ID === get_option( 'samomind_key_id' ) );
@@ -41,10 +41,18 @@ smoke_check( 'order status is still enabled with the earlier terms', SAMOMIND()-
 smoke_check( 'order history follows the accepted terms', $from_0_4_1 === SAMOMIND()->orders->capabilities()['history'] );
 smoke_check( 'the orders table is there', SAMOMIND_Orders_State::DB_VERSION === (string) get_option( 'samomind_orders_db_version', '' ) );
 
+// A site that already ran 0.5.0 had its repair then: this update does not start a sync by itself.
+$from_0_5_0 = version_compare( (string) get_option( 'smoke_from_version', '0.4.0' ), '0.5.0', '>=' );
+
 // The update starts one full sync of every type by itself (the repair of 0.5.0). From 0.4.0 or before it also covers the
 // one-time product resend of 0.4.1, so no second run starts. Nobody clicked anything.
 $state = SAMOMIND()->sync->get_state();
-smoke_check( 'the update started one full sync of every type by itself', 'running' === $state['full']['state'] && '' === $state['full']['only'] && ! $state['full']['begun'] && 0 === (int) $state['full']['cursor'] );
+if ( $from_0_5_0 ) {
+	smoke_check( 'an update from 0.5.0 starts no sync by itself', 'running' !== $state['full']['state'] );
+	SAMOMIND()->sync->start_full_sync();
+} else {
+	smoke_check( 'the update started one full sync of every type by itself', 'running' === $state['full']['state'] && '' === $state['full']['only'] && ! $state['full']['begun'] && 0 === (int) $state['full']['cursor'] );
+}
 smoke_check( 'the product resend of 0.4.1 is covered by it, not run apart', SAMOMIND_Sync::CARDS_VERSION === get_option( SAMOMIND_Sync::CARDS_OPTION, '' ) );
 smoke_check( 'the repair is recorded as started', SAMOMIND_Sync::REPAIR_VERSION === get_option( SAMOMIND_Sync::REPAIR_OPTION, '' ) );
 $GLOBALS['smoke_requests'] = array();
@@ -184,6 +192,51 @@ SAMOMIND()->sync->maybe_resend_details();
 smoke_check( 'the same offer again sends nothing more', array() === $GLOBALS['smoke_documents'] && ! SAMOMIND()->sync->has_work() );
 SAMOMIND()->details->read_accepts( array() );
 smoke_check( 'a response without the word turns details off', ! SAMOMIND()->details->is_accepted() );
+
+// 0.6.0: the chat tag is still printed once, the shortcode prints its one element per use and adds no second script, and each hook is registered once.
+$front_scripts = function () {
+	$GLOBALS['wp_scripts'] = new WP_Scripts();
+	do_action( 'wp_enqueue_scripts' );
+	$content = do_shortcode( '[samomind_booking service="site-visit" person="mary-wanjiku"] [samomind_booking booking="button" button_text="Book a visit"]' );
+	ob_start();
+	wp_print_footer_scripts();
+	return array( $content, (string) ob_get_clean() );
+};
+list( $content, $footer ) = $front_scripts();
+smoke_check( 'the shortcode is registered', shortcode_exists( 'samomind_booking' ) );
+smoke_check( 'two shortcodes print two elements', 2 === substr_count( $content, 'data-samomind-booking' ) && 2 === substr_count( $content, 'data-via="wordpress"' ) );
+smoke_check( 'the first element carries its attributes', false !== strpos( $content, 'data-service="site-visit" data-person="mary-wanjiku"' ) );
+smoke_check( 'the chat tag is still printed, once, with the site key', 1 === substr_count( $footer, 'id="samomind-widget-js"' ) && false !== strpos( $footer, 'data-site-key="' . SMOKE_SITE_KEY . '"' ) );
+update_option( 'samomind_widget_enabled', '0' );
+list( , $footer_off ) = $front_scripts();
+smoke_check( 'with the chat off the shortcodes still load one script, marked data-chat="off"', 1 === substr_count( $footer_off, 'id="samomind-widget-js"' ) && false !== strpos( $footer_off, 'data-chat="off"' ) );
+update_option( 'samomind_widget_enabled', '1' );
+smoke_check( 'the chat setting is back as it was', SAMOMIND()->helpers->widget_is_active() );
+$cron_hooks = array();
+foreach ( (array) _get_cron_array() as $events ) {
+	foreach ( $events as $hook => $jobs ) {
+		$cron_hooks[ $hook ] = ( isset( $cron_hooks[ $hook ] ) ? $cron_hooks[ $hook ] : 0 ) + count( $jobs );
+	}
+}
+smoke_check( 'the hourly tick is scheduled once', 1 === ( isset( $cron_hooks[ SAMOMIND_Scheduler::HOURLY_HOOK ] ) ? $cron_hooks[ SAMOMIND_Scheduler::HOURLY_HOOK ] : 0 ) );
+global $wp_filter;
+$once = function ( $hook, $method ) use ( $wp_filter ) {
+	$count = 0;
+	if ( isset( $wp_filter[ $hook ] ) ) {
+		foreach ( $wp_filter[ $hook ]->callbacks as $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				if ( is_array( $callback['function'] ) && is_object( $callback['function'][0] ) && get_class( $callback['function'][0] ) === 'SAMOMIND_Sales' && $method === $callback['function'][1] ) {
+					++$count;
+				}
+			}
+		}
+	}
+	return 1 === $count;
+};
+smoke_check( 'the sales job runs from one hook', $once( SAMOMIND_Sales::JOB_HOOK, 'run_job' ) );
+smoke_check( 'the paid, refund and both checkout hooks are each registered once', $once( 'woocommerce_order_status_changed', 'on_status_changed' ) && $once( 'woocommerce_order_fully_refunded', 'on_fully_refunded' ) && $once( 'woocommerce_checkout_order_processed', 'on_classic_checkout' ) && $once( 'woocommerce_store_api_checkout_order_processed', 'on_store_api_checkout' ) );
+smoke_check( 'no sales job is queued and nothing was sent about sales', empty( $cron_hooks[ SAMOMIND_Sales::JOB_HOOK ] ) && ! in_array( '/api/v1/plugin/sales', $GLOBALS['smoke_requests'], true ) );
+smoke_check( 'the Status page has the sales line', false !== strpos( $status, 'Sales after a chat' ) );
 
 // A check-in and a full sync run, with a new page in the mix.
 $checkin = SAMOMIND()->connection->checkin( true );
