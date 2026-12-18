@@ -195,6 +195,9 @@ smoke_check( 'a response without the word turns details off', ! SAMOMIND()->deta
 
 // 0.6.0: the chat tag is still printed once, the shortcode prints its one element per use and adds no second script, and each hook is registered once.
 $front_scripts = function () {
+	// The Details screen above left an admin screen set; a visitor is on the front end.
+	set_current_screen( 'front' );
+	wp_set_current_user( 0 );
 	$GLOBALS['wp_scripts'] = new WP_Scripts();
 	do_action( 'wp_enqueue_scripts' );
 	$content = do_shortcode( '[samomind_booking service="site-visit" person="mary-wanjiku"] [samomind_booking booking="button" button_text="Book a visit"]' );
