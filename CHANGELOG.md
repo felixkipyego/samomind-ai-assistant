@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0
+
+- New: products with Any options can now be chosen in the chat. A variation that leaves an
+  attribute open sends `null` for that option in `variants[].options`, and the product's
+  `options` list every value the product allows. An open option also carries `slugs` (the
+  shop's own value for each entry) and `param` (`attribute_` plus the attribute key), each only
+  when complete. A product with no open option is sent exactly as in 0.6.0. An open option
+  that cannot be listed in full (no values, over 20 values, over 10 options) still sends the
+  product with no variants, never a null. Contract section 5.11 (docs/CATALOG_CONTRACT.md).
+- Changed: the version is 0.7.0 and the readme's Stable tag is 0.7.0.
+
 ## 0.6.0 (ready: upload after Bookings is Live)
 
 - New: the `[samomind_booking]` shortcode (docs/BOOKING_SHORTCODE.md). It prints one

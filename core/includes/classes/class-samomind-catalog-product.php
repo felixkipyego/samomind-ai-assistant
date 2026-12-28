@@ -31,6 +31,7 @@ class SAMOMIND_Catalog_Product {
 	const MAX_BANDS      = 12;
 	const MAX_ATTRIBUTES = 30;
 	const MAX_VALUES     = 20;
+	const MAX_OPTIONS    = 10;
 	const MAX_CHARS      = 80;
 	const MAX_TAGS       = 20;
 	const MAX_PATH       = 10;
@@ -677,9 +678,13 @@ class SAMOMIND_Catalog_Product {
 	 * batch of ids and built one at a time (get_available_variations() is
 	 * not used: it is heavy and builds HTML).
 	 *
-	 * A variation with an "Any" value cannot give one value per option name:
-	 * such a product sends no variants. A variant whose value is not in the
-	 * (capped) options is left out and the product is marked truncated.
+	 * A variation with an "Any" value sends null for that option, and the
+	 * option lists every value the product allows, with the shop's own
+	 * slugs and add-to-cart key when each value has one (contract 5.11). When
+	 * an open option cannot be listed in full (no values, over 20 values, or
+	 * the product has over 10 options) the product sends no variants, as
+	 * before 0.7.0. A variant whose value is not in the (capped) options is
+	 * left out and the product is marked truncated.
 	 *
 	 * @since   0.4.2
 	 * @param   WC_Product_Variable $product     Variable product.
@@ -705,6 +710,7 @@ class SAMOMIND_Catalog_Product {
 		}
 
 		$variants = array();
+		$open     = array();
 		foreach ( $ids as $id ) {
 			$variation = wc_get_product( $id );
 			if ( ! $variation instanceof WC_Product_Variation ) {
@@ -712,13 +718,19 @@ class SAMOMIND_Catalog_Product {
 			}
 
 			$chosen = array();
+			$left   = array();
 			$any    = false;
 			$set    = (array) $variation->get_attributes();
 			foreach ( $option_names as $attribute ) {
 				$value = isset( $set[ $attribute['key'] ] ) ? (string) $set[ $attribute['key'] ] : '';
 				if ( '' === $value ) {
-					$any = true;
-					break;
+					if ( ! self::listable( $attribute, $allowed, count( $option_names ) ) ) {
+						$any = true;
+						break;
+					}
+					$chosen[ $attribute['name'] ] = null;
+					$left[ $attribute['key'] ]    = $attribute;
+					continue;
 				}
 				// A taxonomy attribute keeps the slug, a custom one the text.
 				$display = isset( $attribute['names'][ $value ] ) ? $attribute['names'][ $value ] : self::text_or_null( $value );
@@ -729,7 +741,7 @@ class SAMOMIND_Catalog_Product {
 				$chosen[ $attribute['name'] ] = $display;
 			}
 			if ( $any ) {
-				// "Any ..." cannot be shown as one value per option name: send the product without variants.
+				// An option that cannot be listed in full (or a value that cannot be shown): send the product without variants.
 				return array(
 					'variants'  => array(),
 					'truncated' => false,
@@ -739,6 +751,9 @@ class SAMOMIND_Catalog_Product {
 
 			$inside = true;
 			foreach ( $chosen as $name => $display ) {
+				if ( null === $display ) {
+					continue;
+				}
 				if ( ! isset( $allowed[ $name ] ) || ! in_array( $display, $allowed[ $name ], true ) ) {
 					$inside = false;
 				}
@@ -755,6 +770,8 @@ class SAMOMIND_Catalog_Product {
 				continue;
 			}
 
+			// Only a variant that is sent makes its open options "open".
+			$open       = array_merge( $open, $left );
 			$prices     = self::variation_prices( $variation );
 			$variants[] = array(
 				'id'            => (string) $id,
@@ -775,7 +792,62 @@ class SAMOMIND_Catalog_Product {
 		return array(
 			'variants'  => $variants,
 			'truncated' => $truncated,
-			'options'   => $options,
+			'options'   => self::describe_open( $options, $open ),
 		);
+	}
+
+	/**
+	 * Whether an option a variation leaves open can be sent as null: the
+	 * product must list every value it allows, within the limits.
+	 *
+	 * @since   0.7.0
+	 * @param   array   $attribute  One entry of attributes().
+	 * @param   array[] $allowed    Option name => listed values.
+	 * @param   int     $count      Number of variation options of the product.
+	 * @return  bool
+	 */
+	private static function listable( array $attribute, array $allowed, $count ) {
+		if ( $count > self::MAX_OPTIONS || empty( $allowed[ $attribute['name'] ] ) ) {
+			return false;
+		}
+		$every = count( array_unique( $attribute['names'] ) );
+		return $every <= self::MAX_VALUES && count( $allowed[ $attribute['name'] ] ) === $every;
+	}
+
+	/**
+	 * Add the shop's own value for each listed value ("slugs") and the
+	 * add-to-cart key ("param") to the options a variant leaves open, each
+	 * only when it is complete. Other options are left as they were.
+	 *
+	 * @since   0.7.0
+	 * @param   array[] $options  Output of options().
+	 * @param   array[] $open     Attributes some variant leaves open, by key.
+	 * @return  array[]
+	 */
+	private static function describe_open( array $options, array $open ) {
+		foreach ( $options as $index => $option ) {
+			foreach ( $open as $attribute ) {
+				if ( $attribute['name'] !== $option['name'] ) {
+					continue;
+				}
+				$slugs = array();
+				foreach ( $option['values'] as $display ) {
+					$slug = array_search( $display, $attribute['names'], true );
+					if ( false === $slug || '' === (string) $slug || mb_strlen( (string) $slug, 'UTF-8' ) > self::MAX_CHARS ) {
+						$slugs = array();
+						break;
+					}
+					$slugs[] = (string) $slug;
+				}
+				if ( count( $slugs ) === count( $option['values'] ) ) {
+					$options[ $index ]['slugs'] = $slugs;
+				}
+				$param = 'attribute_' . $attribute['key'];
+				if ( 1 === preg_match( '/\A[A-Za-z0-9_-]+\z/', $attribute['key'] ) ) {
+					$options[ $index ]['param'] = $param;
+				}
+			}
+		}
+		return $options;
 	}
 }
