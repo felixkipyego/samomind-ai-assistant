@@ -360,4 +360,68 @@ class CatalogAnyTest extends SAMOMIND_Catalog_TestCase {
 
 		$this->assertSame( array( '10.00', '12.00' ), array_column( $live['variants'], 'price' ) );
 	}
+
+	/**
+	 * The documents sent in /documents batches: external id => document.
+	 */
+	private function sent_documents() {
+		$documents = array();
+		foreach ( $this->calls_to( '/documents' ) as $call ) {
+			foreach ( $call[1]['documents'] as $document ) {
+				$documents[ (int) $document['external_id'] ] = $document;
+			}
+		}
+		return $documents;
+	}
+
+	private function forget_earlier_pushes() {
+		delete_option( SAMOMIND_Sync::QUEUE_OPTION );
+		delete_option( SAMOMIND_Sync::JOBS_OPTION );
+		delete_option( SAMOMIND_Sync::ANY_OPTION );
+		$this->api = array();
+	}
+
+	public function test_an_update_sends_only_the_products_with_an_any_value_once() {
+		$this->advertise();
+		$any   = $this->plain_tee();
+		$fixed = $this->product(
+			array( array( 'label' => 'Size', 'values' => array( 'S', 'M' ) ) ),
+			array( array( 'Size' => 'S' ), array( 'Size' => 'M' ) )
+		);
+		$simple = $this->make_simple();
+		$this->forget_earlier_pushes();
+
+		SAMOMIND()->sync->maybe_resend_any();
+		$this->drain();
+
+		$sent = $this->sent_documents();
+		$this->assertSame( array( $any->get_id() ), array_keys( $sent ), 'Only the product with an Any value is sent again.' );
+		$this->assertNull( $sent[ $any->get_id() ]['catalog']['variants'][0]['options']['Size'] );
+		$this->assertSame( SAMOMIND_Sync::ANY_VERSION, get_option( SAMOMIND_Sync::ANY_OPTION ) );
+
+		$this->api = array();
+		SAMOMIND()->sync->maybe_resend_any();
+		$this->drain();
+		$this->assertSame( array(), $this->sent_documents(), 'It is queued once for this version.' );
+		$this->assertNotContains( $fixed->get_id(), array_keys( $sent ) );
+		$this->assertNotContains( $simple->get_id(), array_keys( $sent ) );
+	}
+
+	public function test_the_resend_waits_until_the_catalog_is_in_use_and_skips_a_hidden_product() {
+		$any = $this->plain_tee();
+		$this->forget_earlier_pushes();
+
+		SAMOMIND()->sync->maybe_resend_any();
+		$this->drain();
+
+		$this->assertSame( array(), $this->sent_documents() );
+		$this->assertSame( '', get_option( SAMOMIND_Sync::ANY_OPTION, '' ), 'Not marked done: it tries again later.' );
+
+		$this->advertise();
+		wp_update_post( array( 'ID' => $any->get_id(), 'post_status' => 'private' ) );
+		$this->forget_earlier_pushes();
+		SAMOMIND()->sync->maybe_resend_any();
+		$this->drain();
+		$this->assertArrayNotHasKey( $any->get_id(), $this->sent_documents(), 'What is not eligible now is not queued.' );
+	}
 }

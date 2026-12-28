@@ -1099,6 +1099,32 @@ class SAMOMIND_Content {
 	}
 
 	/**
+	 * Of some product ids, those with a variation that leaves an attribute on
+	 * "Any" (an empty attribute_ value).
+	 *
+	 * @since   0.7.0
+	 * @param   int[] $ids  Product ids.
+	 * @return  int[]
+	 */
+	public function with_any_variation( array $ids ) {
+		global $wpdb;
+
+		$ids = array_values( array_filter( array_map( 'intval', $ids ) ) );
+		if ( empty( $ids ) ) {
+			return array();
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- one batch of ids; the placeholders are generated here.
+		$found = (array) $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT v.post_parent FROM {$wpdb->posts} v INNER JOIN {$wpdb->postmeta} m ON m.post_id = v.ID WHERE v.post_type = 'product_variation' AND v.post_status IN ('publish', 'private') AND m.meta_key LIKE %s AND m.meta_value = '' AND v.post_parent IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')',
+				array_merge( array( $wpdb->esc_like( 'attribute_' ) . '%' ), $ids )
+			)
+		);
+		$found = array_map( 'intval', $found );
+		return array_values( array_intersect( $ids, $found ) );
+	}
+
+	/**
 	 * The tracked post types, narrowed to the given ones when any are given.
 	 *
 	 * @since   0.4.1

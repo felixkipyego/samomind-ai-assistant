@@ -108,6 +108,7 @@ class SAMOMIND_Run {
 		add_action( 'init', array( $sync, 'maybe_resend_products' ), 20 );
 		add_action( 'init', array( $sync, 'maybe_resend_catalog' ), 21 );
 		add_action( 'init', array( $sync, 'maybe_resend_details' ), 22 );
+		add_action( 'init', array( $sync, 'maybe_resend_any' ), 23 );
 		// A quantity pricing plugin's shop-wide rules change every product's tiers.
 		foreach ( SAMOMIND_Catalog_Tiers::OPTION_KEYS as $samomind_tier_option ) {
 			add_action( 'update_option_' . $samomind_tier_option, array( $sync, 'on_global_tiers_changed' ) );

@@ -185,7 +185,7 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 == Changelog ==
 
 = 0.7.0 =
-* New: Products with Any options can now be chosen in the chat. A variable product with an "Any size" style choice is sent with its variants, so the chat offers a pick list instead of sending the customer to the product page.
+* New: Products with Any options can now be chosen in the chat. A variable product with an "Any size" style choice is sent with its variants, so the chat offers a pick list instead of sending the customer to the product page. After the update these products are sent again once, by themselves.
 
 = 0.6.0 =
 * New: the `[samomind_booking]` shortcode shows your Samomind booking calendar on any page or post, inline or as a Book button. It needs a connected site, and works with the chat widget on or off. External services now lists it.
@@ -265,7 +265,7 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 == Upgrade Notice ==
 
 = 0.7.0 =
-Lets customers choose an "Any" option, such as any size, right in the chat. Such products reach Samomind at their next sync.
+Lets customers choose an "Any" option, such as any size, right in the chat. Such products are sent to Samomind again by themselves after the update.
 
 = 0.6.0 =
 Adds a booking calendar you can put on any page and reports orders that came after a chat. Nothing changes until you use them.
