@@ -9,6 +9,9 @@ ingestion API.
   `docs/ingest/PUSH_INGESTION_DESIGN.md`, commit in its first line). It is
   the authority for every request the plugin makes. To update it, copy the
   file again from Samomind's origin/main and change the header commit.
+- GitHub workflows run by hand only (`workflow_dispatch`). The local checks
+  are the gate: `composer check` and the integration suite (`composer
+  integration`, HPOS off and on) before a merge.
 - Checks before every commit: `composer lint`, `composer compat`,
   `composer test`. Each commit is phpcs-clean and test-green on its own.
 

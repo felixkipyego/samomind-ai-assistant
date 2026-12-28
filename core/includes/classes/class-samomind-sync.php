@@ -164,6 +164,24 @@ class SAMOMIND_Sync {
 	const REPAIR_VERSION = '0.5.0';
 
 	/**
+	 * Option that holds the version whose one-time re-send of variable
+	 * products with an "Any" value has been queued. Before 0.7.0 such a
+	 * product was sent without variants.
+	 *
+	 * @since 0.7.0
+	 * @var   string
+	 */
+	const ANY_OPTION = 'samomind_sync_any';
+
+	/**
+	 * The version of the one-time "Any" re-send.
+	 *
+	 * @since 0.7.0
+	 * @var   string
+	 */
+	const ANY_VERSION = '0.7.0';
+
+	/**
 	 * ######################
 	 * ###
 	 * #### STATE
@@ -511,6 +529,35 @@ class SAMOMIND_Sync {
 		}
 		// An older run, or one that stopped early: start again from the first item.
 		$this->start_full_sync();
+	}
+
+	/**
+	 * After an update to 0.7.0, send the variable products that have an "Any"
+	 * value once more, so the chat can offer the pick list without waiting
+	 * for each product to change. The products are queued a page at a time
+	 * by the same type-job feed a ticked post type uses, so they are sent in
+	 * the normal batches, at the normal pace, and only what is eligible now.
+	 * It is queued once per version. Nothing happens until the site is
+	 * connected, not paused and the catalog part is in use; the next request
+	 * tries again.
+	 *
+	 * @since   0.7.0
+	 * @return  void
+	 */
+	public function maybe_resend_any() {
+		if ( self::ANY_VERSION === get_option( self::ANY_OPTION, '' ) ) {
+			return;
+		}
+		$connection = SAMOMIND()->connection;
+		if ( ! $connection->is_connected() || $connection->is_blocked() || ! SAMOMIND()->catalog->is_active() ) {
+			return;
+		}
+		update_option( self::ANY_OPTION, self::ANY_VERSION, true );
+		if ( ! SAMOMIND()->content->is_tracked_type( 'product' ) ) {
+			return;
+		}
+		$this->add_type_job( 'push', 'product', 'any' );
+		SAMOMIND()->scheduler->schedule_worker( 0 );
 	}
 
 	/**
@@ -1040,20 +1087,22 @@ class SAMOMIND_Sync {
 	 * @since   0.4.2
 	 * @param   string $op    delete or push.
 	 * @param   string $type  Post type.
+	 * @param   string $only  'any' to cover only the variable products that have an "Any" value.
 	 * @return  void
 	 */
-	private function add_type_job( $op, $type ) {
+	private function add_type_job( $op, $type, $only = '' ) {
 		$jobs   = array_values(
 			array_filter(
 				$this->get_type_jobs(),
-				function ( $job ) use ( $type ) {
-					return $job['type'] !== $type;
+				function ( $job ) use ( $type, $only ) {
+					return $job['type'] !== $type || ( isset( $job['only'] ) ? $job['only'] : '' ) !== $only;
 				}
 			)
 		);
 		$jobs[] = array(
 			'op'     => $op,
 			'type'   => $type,
+			'only'   => $only,
 			'cursor' => 0,
 			'at'     => $this->now(),
 		);
@@ -1088,6 +1137,9 @@ class SAMOMIND_Sync {
 			$page = $content->get_type_ids( $job['type'], (int) $job['cursor'], self::FEED_CHUNK );
 		} else {
 			$page = $content->get_eligible_type_ids( $job['type'], (int) $job['cursor'], self::FEED_CHUNK );
+			if ( isset( $job['only'] ) && 'any' === $job['only'] ) {
+				$page['ids'] = $content->with_any_variation( $page['ids'] );
+			}
 		}
 
 		foreach ( $page['ids'] as $post_id ) {

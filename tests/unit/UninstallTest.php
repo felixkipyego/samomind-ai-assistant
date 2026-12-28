@@ -138,6 +138,7 @@ class UninstallTest extends SAMOMIND_TestCase {
 				'samomind_details_discovery',
 				'samomind_details_problems',
 				'samomind_sales_state',
+				'samomind_sync_any',
 				'samomind_orders_db_version',
 			),
 			$this->deleted

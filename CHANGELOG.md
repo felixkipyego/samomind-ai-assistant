@@ -9,6 +9,9 @@
   when complete. A product with no open option is sent exactly as in 0.6.0. An open option
   that cannot be listed in full (no values, over 20 values, over 10 options) still sends the
   product with no variants, never a null. Contract section 5.11 (docs/CATALOG_CONTRACT.md).
+- New: after the update the variable products that have an Any value are sent once more,
+  through the normal sync queue and its limits, so shops get the pick list without waiting for
+  each product to change. It is queued once per version (`samomind_sync_any`).
 - Changed: the version is 0.7.0 and the readme's Stable tag is 0.7.0.
 
 ## 0.6.0 (ready: upload after Bookings is Live)

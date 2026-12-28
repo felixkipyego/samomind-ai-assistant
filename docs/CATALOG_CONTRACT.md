@@ -324,6 +324,7 @@ D3. Two-column tables in the description and in the tab texts become exact name 
 D4. One coordinated round: SamoMind accepts first, then the plugin sends. One resend of the synced types follows when "details_v1" first appears, after an update, and after a save on the Details screen.
 D5. If a request that carries `details`, `tabs` or `category_paths` is refused with a 400 or 422, the plugin stops sending them, sends that request again once without them (the catalog part stays), and sends them again only after a later response offers them.
 A7. The brand is read, in this order, from: the owner's choice on the Details screen; WooCommerce's `product_brand`; the first list that exists for the product among `product_brands`, `pwb-brand`, `yith_product_brand`, `berocket_brand`, `brand`, `brands`; the `pa_brand` attribute. With several terms, the most specific one (no child among the product's terms) wins, then term order, then name. The list used for the brand is never also sent as a detail. A developer can change the list with the filter `SAMOMIND/catalog/brand_taxonomy`. This works against any SamoMind that takes `catalog.brand`.
+A8. When two variations match the same choice (one on "Any", one fixed), WooCommerce picks the first child, not the one that names the value. So the plugin and the backend always send the variation id, and never rely on WooCommerce's own pick (checked on WooCommerce 11.3.0, 28 Dec 2026).
 
 ## Cart v1 and page item (Felix, 6 Dec 2026), the plugin's side
 

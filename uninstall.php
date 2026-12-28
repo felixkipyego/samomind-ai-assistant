@@ -66,6 +66,7 @@ $samomind_options = array(
 	'samomind_details_discovery',
 	'samomind_details_problems',
 	'samomind_sales_state',
+	'samomind_sync_any',
 );
 
 foreach ( $samomind_options as $samomind_option ) {
