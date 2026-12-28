@@ -4,7 +4,7 @@ Tags: ai chatbot, chatbot, woocommerce, order tracking, customer support
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.6.0
+Stable tag: 0.7.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -184,6 +184,9 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 
 == Changelog ==
 
+= 0.7.0 =
+* New: Products with Any options can now be chosen in the chat. A variable product with an "Any size" style choice is sent with its variants, so the chat offers a pick list instead of sending the customer to the product page.
+
 = 0.6.0 =
 * New: the `[samomind_booking]` shortcode shows your Samomind booking calendar on any page or post, inline or as a Book button. It needs a connected site, and works with the chat widget on or off. External services now lists it.
 * New: sales after a chat. When a visitor chats with the assistant and pays for an order within 3 days, the plugin reports only the order's total, currency and item count, so Samomind can show "Bought after chatting". Full refunds are removed. Nothing about the customer or the products is sent. External services and the privacy guide list it.
@@ -260,6 +263,9 @@ Deactivating only stops the plugin's scheduled work. Nothing is sent, your docum
 * First release: connect, full sync, event-driven updates and deletes, daily check-in and reconcile, request log, widget embed, WP-CLI commands.
 
 == Upgrade Notice ==
+
+= 0.7.0 =
+Lets customers choose an "Any" option, such as any size, right in the chat. Such products reach Samomind at their next sync.
 
 = 0.6.0 =
 Adds a booking calendar you can put on any page and reports orders that came after a chat. Nothing changes until you use them.

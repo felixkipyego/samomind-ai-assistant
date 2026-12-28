@@ -1,4 +1,4 @@
-> Copy of SamoMind docs/design/F-45-plugin-0.4.2-contract.md at 2bd2e1b95961ee919dd84a362f075c024fb41a53 (SamoMind branch track/golive, commit tree bc01024, not yet on main). It holds section 5.10 (A7, category_paths, details v1). The details fields are specified in SamoMind docs/ingest/PUSH_INGESTION_DESIGN.md section 5.8 at the same commit. Do not edit above the "Plugin-side rules" section: change it in SamoMind and copy it again.
+> Copy of SamoMind docs/design/F-45-plugin-0.4.2-contract.md at 774701ad7db53508c1018ccd4dd361150f119cfe (SamoMind main). It holds section 5.11 ("Any" variations) on top of 5.10 (A7, category_paths, details v1). The details fields are specified in SamoMind docs/ingest/PUSH_INGESTION_DESIGN.md section 5.8. Do not edit above the "Plugin-side rules" section: change it in SamoMind and copy it again.
 
 # F-45 plugin 0.4.2 contract (catalog fields and the live check)
 
@@ -255,6 +255,18 @@ The plugin session reported rules its own copy of this contract keeps. SamoMind 
 - **`category_paths` (optional, in the catalog part).** At most 10 paths of 1 to 10 names, each name 1 to 80 characters without control characters. The item's categories are the union of every name in every path. `category_path` stays for older plugins. The backend advertises `"category_paths"` inside `catalog.api` (`["1", "category_paths"]`) whenever the catalog advert is present; the plugin sends `category_paths` only after it sees it.
 - **Details v1 (any post type).** After the connect or check-in response carries `"accepts": ["details_v1"]`, the plugin may send the top-level `details` and `tabs` fields of a document. They are not part of the catalog part. The backend takes them from any source the same way and uses them for answers and, for products, for facets and exact identifiers. The shapes, limits and drop reasons are in `docs/ingest/PUSH_INGESTION_DESIGN.md` section 5.8 (Details v1). An old plugin never sees the new keys; the backend ignores a plugin that never sends them.
 - **Live check cap.** The backend asks the shop for at most `CATALOG_LIVE_MAX_VARIANTS` (default 200) variants in total per check, products shown first, so a shop with many variants per product is not asked for more than it can answer inside the backend's wait. Products beyond the cap keep their synced data. The request and response shapes do not change.
+
+### 5.11 "Any" variations (27 Dec 2026, `D-F7-any-variations`)
+
+A WooCommerce variation can leave an attribute open ("Any size"): one variation id then covers every value of that attribute, and the shopper picks the value. Until now the plugin sent such a product with no variants, so the chat sent it to the shop page. This is an **additive** change: a plugin that never sends a null value behaves exactly as before.
+
+- **A variant says "any value" by sending `null` for that option name** in `variants[].options` (for example `{"Color": "Blue", "Size": null}`). Every other value stays a string.
+- **The allowed values come from the product's own `options`.** The option named in a null must be listed there with at least one value (the shop's allowed values for it, at most 20). A null for an option that is missing from `options` or has no values makes the whole catalog part invalid: the product has no catalog row and the chat sends it to the shop page, as for any invalid part.
+- **Two optional fields on an `options` entry**, read only for an option some variant leaves open: `slugs` (the shop's own value for each entry of `values`, same order and length, for example the term slugs `small`, `large`) and `param` (the shop's own add-to-cart key for the option, `attribute_pa_size`). When `slugs` is missing the shown value is sent to the shop's cart. When `param` is missing the chat uses `attribute_` plus the option name in lower case with dashes.
+- **What the customer does.** On the website the card shows the variation as one choice ("Blue / Any size") and, once chosen, one pick list for each open option with the allowed values. Add to cart sends the variation id and `variation: [{attribute, value}]` to the Store API. On WhatsApp the open option is asked like any other option, with the allowed values, and the Checkout link carries `variation_id` and `attribute_pa_size=<value>`. Price and stock come from the matched variation, never from the pick.
+- **Refused.** A pick that is not exactly one of the stored values, a missing pick, a repeated or extra option: the product card is refused (`expired`), and nothing is added.
+- **Several variations fit.** The variation that names the chosen value wins over an open one that also fits (the shop's own order is the tie-break).
+- One add-only migration (`e78c4f6b1d25`) stores the values on the item (`catalog_items.any_options`). The plugin hand-off is `ci-reports/plugin-any-spec.md` (the plugin session builds its side).
 
 ## Plugin-side rules (Felix, 5 Dec 2026), kept here
 

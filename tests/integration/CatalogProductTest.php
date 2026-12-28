@@ -317,16 +317,17 @@ class CatalogProductTest extends SAMOMIND_Catalog_TestCase {
 		$this->assertSame( 'Kit', $document['title'] );
 	}
 
-	public function test_a_product_with_an_any_attribute_value_sends_no_variants_but_keeps_the_product_data() {
+	public function test_a_product_with_an_any_attribute_value_sends_its_variants_with_null_for_the_open_option() {
 		$product = $this->make_variable( array( 'Power' => array( '5 kW', '8 kW', '10 kW' ) ), array( 'any' => 1 ) );
 
 		$part = $this->part( $product );
 
-		$this->assertSame( array(), $part['variants'] );
+		$this->assertCount( 3, $part['variants'] );
+		$this->assertSame( array( '5 kW', null, '10 kW' ), array_column( array_column( $part['variants'], 'options' ), 'Power' ) );
+		$this->assertSame( array( '5 kW', '8 kW', '10 kW' ), $part['options'][0]['values'], 'Every allowed value is listed.' );
 		$this->assertFalse( $part['variants_truncated'] );
 		$this->assertSame( 'variable', $part['type'] );
 		$this->assertSame( '10000.00', $part['price'] );
-		$this->assertNotEmpty( $part['options'] );
 		$this->assertNotEmpty( $part['attributes'] );
 	}
 
